@@ -36,6 +36,9 @@ jobs:
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/HitColorMixin.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/AspectRatioMixin.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/NexusTitleScreen$NexusLogoMenuButton.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/HudLayoutEditor.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/HandPositionMixin.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/ChatScreenHudEditorMixin.class'
           jar tf "$JAR" | grep -q '^META-INF/jars/'
           javap -v -classpath "$JAR" dev.nexus.client.mixin.LightTextureMixin > build/libs/LightTextureMixin.txt
           grep -q 'method_3313(F)V' build/libs/LightTextureMixin.txt
