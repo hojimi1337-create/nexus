@@ -447,4 +447,21 @@ public final class NexusVisualEffects {
         c.addVertex(m,x2,y2,z2).setColor(c2);
         c.addVertex(m,x3,y3,z3).setColor(c3);
     }
+
+    private static int blend(int first, int second, float amount) {
+        float t = Math.max(0.0F, Math.min(1.0F, amount));
+        int a1 = (first >>> 24) & 255;
+        int r1 = (first >>> 16) & 255;
+        int g1 = (first >>> 8) & 255;
+        int b1 = first & 255;
+        int a2 = (second >>> 24) & 255;
+        int r2 = (second >>> 16) & 255;
+        int g2 = (second >>> 8) & 255;
+        int b2 = second & 255;
+        int a = Math.round(a1 + (a2 - a1) * t);
+        int r = Math.round(r1 + (r2 - r1) * t);
+        int g = Math.round(g1 + (g2 - g1) * t);
+        int b = Math.round(b1 + (b2 - b1) * t);
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
 }
