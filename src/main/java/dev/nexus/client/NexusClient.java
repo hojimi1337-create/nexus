@@ -22,6 +22,7 @@ public final class NexusClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_SHIFT, category
         ));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            ClientModules.tick(client);
             while (openMenuKey.consumeClick()) {
                 if (client.screen instanceof NexusScreen) client.setScreen(null);
                 else if (client.screen == null) client.setScreen(new NexusScreen());
