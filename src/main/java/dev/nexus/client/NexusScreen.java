@@ -20,14 +20,16 @@ public final class NexusScreen extends Screen {
     private static final String[][] MODULES = {
             {"AutoSprint"},
             {"FullBright", "Zoom", "FreeLook"},
-            {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList"},
+            {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
+                    "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation"},
             {},
             {}
     };
 
     private static final String[] BIND_MODULES = {
             "FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
-            "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList"
+            "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList",
+            "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation"
     };
 
     private static final String[] THEMES = {
@@ -111,7 +113,7 @@ public final class NexusScreen extends Screen {
 
     private void renderTopBar(GuiGraphics g) {
         int accent = ClientModules.getThemeEndColor();
-        g.fill(7, 7, 113, 34, 0xE915161B);
+        drawRoundedRect(g, 7, 7, 106, 27, 8, 0xE915161B);
         g.fill(7, 7, 10, 34, accent);
         g.drawString(font, "◇", 17, 15, accent, false);
         g.drawString(font, "NEXUS", 34, 15, 0xFFF0EDF5, false);
@@ -132,7 +134,7 @@ public final class NexusScreen extends Screen {
     private void drawTopButton(GuiGraphics g, int x, int y, int w, int h,
                                String label, boolean active) {
         int accent = ClientModules.getThemeEndColor();
-        g.fill(x, y, x + w, y + h, active ? 0xE52B2931 : 0xE915161B);
+        drawRoundedRect(g, x, y, w, h, 7, active ? 0xE52B2931 : 0xE915161B);
         if (active) g.fill(x, y, x + 2, y + h, accent);
         drawCentered(g, label, x, y + 10, w,
                 active ? 0xFFF0EDF5 : 0xFFAAA8B1);
@@ -142,8 +144,8 @@ public final class NexusScreen extends Screen {
                               int mouseX, int mouseY, float frameTime) {
         int accent = ClientModules.getThemeEndColor();
 
-        g.fill(x, y, x + w, y + h, 0xE5111216);
-        g.fill(x, y, x + w, y + 38, 0xF0202127);
+        drawRoundedRect(g, x, y, w, h, 10, 0xE5111216);
+        drawRoundedRect(g, x + 1, y + 1, w - 2, 42, 9, 0xF0202127);
         g.fill(x, y, x + w, y + 1, 0xAAFFFFFF);
         g.fill(x, y + h - 1, x + w, y + h, 0x80202028);
 
@@ -201,7 +203,7 @@ public final class NexusScreen extends Screen {
         boolean enabled = ClientModules.isEnabled(module);
         int accent = ClientModules.getThemeEndColor();
 
-        g.fill(x, y, x + w, y + 28, enabled ? 0xE02B2A31 : 0xD91B1C21);
+        drawRoundedRect(g, x, y, w, 28, 7, enabled ? 0xE02B2A31 : 0xD91B1C21);
         if (hover > 0.001F) {
             g.fill(x, y, x + w, y + 28,
                     withAlpha(ClientModules.getThemeEndColor(), (int)(42.0F * hover)));
@@ -236,7 +238,7 @@ public final class NexusScreen extends Screen {
             if (rowY + 41 > y + h - 8) break;
 
             boolean waiting = module.equals(bindingModule);
-            g.fill(x + 7, rowY, x + w - 7, rowY + 36,
+            drawRoundedRect(g, x + 7, rowY, w - 14, 36, 7,
                     waiting ? 0xFF34303E : 0xD91B1C21);
             g.drawString(font, trimToWidth(module, w - 83),
                     x + 13, rowY + 7,
@@ -267,7 +269,7 @@ public final class NexusScreen extends Screen {
             if (rowY + 48 > y + h - 8) break;
 
             boolean active = i == selected;
-            g.fill(x + 7, rowY, x + w - 7, rowY + 42,
+            drawRoundedRect(g, x + 7, rowY, w - 14, 42, 7,
                     active ? 0xFF292830 : 0xD91B1C21);
             if (active) {
                 g.fill(x + 7, rowY, x + 9, rowY + 42,
@@ -339,7 +341,7 @@ public final class NexusScreen extends Screen {
                 bindingModule != null ? "PRESS..." : ClientModules.getBindName(selectedModule),
                 bindingModule != null);
 
-        g.fill(left, y + 211, right, y + 327, 0xD91B1C21);
+        drawRoundedRect(g, left, y + 211, right - left, 116, 9, 0xD91B1C21);
         renderOption(g, left, y + 211, right, selectedModule);
         g.drawString(font, "AUTO-SAVED", left + 3, y + 341, 0xFF77747F, false);
     }
@@ -402,31 +404,68 @@ public final class NexusScreen extends Screen {
                 g.drawString(font, "Look around without turning your player", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "CAMERA ONLY", true);
             }
+            case "BlockOverlay" -> {
+                g.drawString(font, "Target block fill opacity", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        ClientModules.getBlockOverlayOpacity() + "  ·  CLICK TO CYCLE", true);
+            }
+            case "HitColor" -> {
+                g.drawString(font, "Target flash on successful attack", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "THEME COLOR", true);
+                drawGradient(g, x + 8, y + 83, right - x - 16, 10,
+                        ClientModules.getThemeStartColor(), ClientModules.getThemeEndColor());
+            }
+            case "TabAnimation", "ChatAnimation", "HotbarAnimation" -> {
+                g.drawString(font, "Smooth slide transition", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "SOFT SLIDE", true);
+            }
             default -> g.drawString(font, "No extra settings", x + 8, y + 13, 0xFF88858F, false);
         }
     }
 
     private void drawSettingsRow(GuiGraphics g, int x, int y, int right,
                                  String label, String value, boolean active) {
-        g.fill(x, y, right, y + 35, 0xD91B1C21);
+        drawRoundedRect(g, x, y, right - x, 35, 7, 0xD91B1C21);
         g.drawString(font, label, x + 9, y + 13, 0xFFE6E2EA, false);
         int pillW = Math.max(42, Math.min(62, font.width(value) + 14));
         drawPill(g, right - pillW - 7, y + 7, pillW, 21, value, active);
     }
 
     private void drawSlider(GuiGraphics g, int x1, int y1, int x2, int y2, double progress) {
-        g.fill(x1, y1, x2, y2, 0xFF3B3B44);
+        drawRoundedRect(g, x1, y1, x2 - x1, y2 - y1, 3, 0xFF3B3B44);
         int fillX = x1 + (int)((x2 - x1) * Math.max(0.0, Math.min(1.0, progress)));
-        g.fill(x1, y1, fillX, y2, ClientModules.getThemeEndColor());
+        drawRoundedRect(g, x1, y1, Math.max(0, fillX - x1), y2 - y1, 3,
+                ClientModules.getThemeEndColor());
         g.fill(fillX - 3, y1 - 4, fillX + 3, y2 + 4, 0xFFF4F0F8);
     }
 
     private void drawPill(GuiGraphics g, int x, int y, int w, int h,
                           String text, boolean active) {
         int activeColor = ClientModules.getThemeEndColor();
-        g.fill(x, y, x + w, y + h, active ? activeColor : 0xFF35353E);
+        drawRoundedRect(g, x, y, w, h, Math.min(9, h / 2), active ? activeColor : 0xFF35353E);
         drawCentered(g, text, x, y + (h - 8) / 2, w,
                 active ? 0xFFF8F5FC : 0xFFB7B4BE);
+    }
+
+    private void drawRoundedRect(GuiGraphics g, int x, int y, int w, int h,
+                                 int radius, int color) {
+        if (w <= 0 || h <= 0) return;
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        if (r == 0) {
+            g.fill(x, y, x + w, y + h, color);
+            return;
+        }
+
+        g.fill(x + r, y, x + w - r, y + h, color);
+        g.fill(x, y + r, x + r, y + h - r, color);
+        g.fill(x + w - r, y + r, x + w, y + h - r, color);
+
+        for (int row = 0; row < r; row++) {
+            double dy = r - row - 0.5;
+            int inset = (int)Math.ceil(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
+            g.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+            g.fill(x + inset, y + h - 1 - row, x + w - inset, y + h - row, color);
+        }
     }
 
     private void drawCentered(GuiGraphics g, String text, int x, int y, int w, int color) {
@@ -460,6 +499,11 @@ public final class NexusScreen extends Screen {
             case "AspectRatio" -> "Adjusts the world projection";
             case "Crosshair" -> "Custom in-game crosshair";
             case "FreeLook" -> "Independent camera rotation";
+            case "BlockOverlay" -> "Pulse-style target block highlight";
+            case "HitColor" -> "Color flash on hit";
+            case "TabAnimation" -> "Animated player list";
+            case "ChatAnimation" -> "Animated chat messages";
+            case "HotbarAnimation" -> "Animated selected slot";
             default -> "NEXUS module";
         };
     }
@@ -522,6 +566,7 @@ public final class NexusScreen extends Screen {
                     case "ArrayList" -> ClientModules.toggle("ArrayList", Minecraft.getInstance());
                     case "AspectRatio" -> ClientModules.cycleAspectRatio();
                     case "Crosshair" -> ClientModules.cycleCrosshairStyle();
+                    case "BlockOverlay" -> ClientModules.cycleBlockOverlayOpacity();
                 }
                 return true;
             }

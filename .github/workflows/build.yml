@@ -35,6 +35,11 @@ jobs:
           jar tf "$JAR" | grep -qx 'dev/nexus/client/NexusWorldRender.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/RenderTypeInvoker.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/RenderPipelinesInvoker.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/OverlayAnimations.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/HotbarAnimationMixin.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/TabAnimationMixin.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/ChatAnimationMixin.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/HitColorMixin.class'
           javap -v -classpath "$JAR" dev.nexus.client.mixin.LightTextureMixin > build/libs/LightTextureMixin.txt
           grep -q 'method_3313(F)V' build/libs/LightTextureMixin.txt
           sha256sum "$JAR" > build/libs/SHA256SUMS.txt

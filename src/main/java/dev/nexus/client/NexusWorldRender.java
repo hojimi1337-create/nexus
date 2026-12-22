@@ -14,6 +14,10 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.state.BlockOutlineRenderState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -47,7 +51,103 @@ public final class NexusWorldRender {
     private NexusWorldRender() {}
 
     public static void register() {
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(NexusWorldRender::renderChinaHat);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
+            renderChinaHat(context);
+            renderHitColor(context);
+        });
+        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(NexusWorldRender::renderBlockOverlay);
+    }
+
+    private static boolean renderBlockOverlay(WorldRenderContext context,
+                                              BlockOutlineRenderState outline) {
+        if (!ClientModules.isEnabled("BlockOverlay")) return true;
+        var consumers = context.consumers();
+        PoseStack matrices = context.matrices();
+        if (consumers == null || matrices == null || outline == null || outline.shape().isEmpty()) return true;
+
+        Minecraft client = Minecraft.getInstance();
+        Camera camera = context.gameRenderer().getMainCamera();
+        Vec3 cameraPosition = camera.position();
+        BlockPos pos = outline.pos();
+        int fillColor = withAlpha(ClientModules.getThemeEndColor(),
+                ClientModules.getBlockOverlayOpacity());
+        VertexConsumer fill = consumers.getBuffer(RenderTypes.debugFilledBox());
+
+        matrices.pushPose();
+        try {
+            matrices.translate(pos.getX() - cameraPosition.x,
+                    pos.getY() - cameraPosition.y,
+                    pos.getZ() - cameraPosition.z);
+            Matrix4f matrix = matrices.last().pose();
+            outline.shape().forAllBoxes((x1, y1, z1, x2, y2, z2) ->
+                    drawBox(fill, matrix, x1, y1, z1, x2, y2, z2, fillColor));
+        } finally {
+            matrices.popPose();
+        }
+        // Keep vanilla's crisp edge outline on top of the tinted fill.
+        return true;
+    }
+
+    private static void renderHitColor(WorldRenderContext context) {
+        if (!ClientModules.isEnabled("HitColor")) return;
+        int alpha = ClientModules.getHitColorAlpha();
+        if (alpha <= 0) return;
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null) return;
+        Entity target = client.level.getEntity(ClientModules.getHitEntityId());
+        if (target == null || target.isRemoved()) return;
+
+        var consumers = context.consumers();
+        PoseStack matrices = context.matrices();
+        if (consumers == null || matrices == null) return;
+
+        Camera camera = context.gameRenderer().getMainCamera();
+        Vec3 cameraPosition = camera.position();
+        float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Vec3 interpolated = target.getPosition(partialTick);
+        AABB worldBox = target.getBoundingBox();
+        AABB localBox = new AABB(
+                worldBox.minX - target.getX() - 0.025,
+                worldBox.minY - target.getY() - 0.025,
+                worldBox.minZ - target.getZ() - 0.025,
+                worldBox.maxX - target.getX() + 0.025,
+                worldBox.maxY - target.getY() + 0.025,
+                worldBox.maxZ - target.getZ() + 0.025
+        );
+
+        VertexConsumer fill = consumers.getBuffer(RenderTypes.debugFilledBox());
+        int color = withAlpha(ClientModules.getThemeEndColor(), alpha);
+
+        matrices.pushPose();
+        try {
+            matrices.translate(interpolated.x - cameraPosition.x,
+                    interpolated.y - cameraPosition.y,
+                    interpolated.z - cameraPosition.z);
+            drawBox(fill, matrices.last().pose(),
+                    localBox.minX, localBox.minY, localBox.minZ,
+                    localBox.maxX, localBox.maxY, localBox.maxZ, color);
+        } finally {
+            matrices.popPose();
+        }
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
+    }
+
+    private static void drawBox(VertexConsumer consumer, Matrix4f matrix,
+                                double minX, double minY, double minZ,
+                                double maxX, double maxY, double maxZ, int color) {
+        float x0 = (float)minX, y0 = (float)minY, z0 = (float)minZ;
+        float x1 = (float)maxX, y1 = (float)maxY, z1 = (float)maxZ;
+
+        addQuad(consumer, matrix, x0,y0,z0,color, x1,y0,z0,color, x1,y0,z1,color, x0,y0,z1,color);
+        addQuad(consumer, matrix, x0,y1,z0,color, x0,y1,z1,color, x1,y1,z1,color, x1,y1,z0,color);
+        addQuad(consumer, matrix, x0,y0,z0,color, x0,y1,z0,color, x1,y1,z0,color, x1,y0,z0,color);
+        addQuad(consumer, matrix, x1,y0,z1,color, x1,y1,z1,color, x0,y1,z1,color, x0,y0,z1,color);
+        addQuad(consumer, matrix, x0,y0,z1,color, x0,y1,z1,color, x0,y1,z0,color, x0,y0,z0,color);
+        addQuad(consumer, matrix, x1,y0,z0,color, x1,y1,z0,color, x1,y1,z1,color, x1,y0,z1,color);
     }
 
     private static void renderChinaHat(WorldRenderContext context) {

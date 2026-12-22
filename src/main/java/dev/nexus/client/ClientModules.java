@@ -5,6 +5,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
 import org.lwjgl.glfw.GLFW;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,9 +23,14 @@ import java.util.Set;
 public final class ClientModules {
     private static boolean fullBright, zoom, autoSprint, fpsHud, coordinatesHud;
     private static boolean arrayListHud = true, chinaHat, aspectRatio, crosshair, freeLook;
+    private static boolean blockOverlay, hitColor;
+    private static boolean tabAnimation = true, chatAnimation = true, hotbarAnimation = true;
     private static int brightness = 16, zoomFov = 30;
     private static boolean omniSprint, fpsHudRight, coordinatesHudRight;
     private static int themeIndex, aspectRatioIndex, crosshairStyle;
+    private static int blockOverlayOpacity = 72;
+    private static int hitEntityId = -1;
+    private static long hitColorUntilNanos;
     private static float freeLookYaw, freeLookPitch;
     private static CameraType savedFreeLookCameraType = CameraType.FIRST_PERSON;
     private static boolean freeLookPerspectiveSaved;
@@ -43,7 +49,8 @@ public final class ClientModules {
     private static boolean zoomApplied;
     private static final String[] MODULE_NAMES = {
             "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList",
-            "ChinaHat", "AspectRatio", "Crosshair", "FreeLook"
+            "ChinaHat", "AspectRatio", "Crosshair", "FreeLook",
+            "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation"
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
@@ -67,6 +74,12 @@ public final class ClientModules {
         chinaHat = Boolean.parseBoolean(p.getProperty("chinaHat", "false"));
         aspectRatio = Boolean.parseBoolean(p.getProperty("aspectRatio", "false"));
         crosshair = Boolean.parseBoolean(p.getProperty("crosshair", "false"));
+        blockOverlay = Boolean.parseBoolean(p.getProperty("blockOverlay", "false"));
+        hitColor = Boolean.parseBoolean(p.getProperty("hitColor", "false"));
+        tabAnimation = Boolean.parseBoolean(p.getProperty("tabAnimation", "true"));
+        chatAnimation = Boolean.parseBoolean(p.getProperty("chatAnimation", "true"));
+        hotbarAnimation = Boolean.parseBoolean(p.getProperty("hotbarAnimation", "true"));
+        blockOverlayOpacity = clamp(parseInt(p.getProperty("blockOverlayOpacity"), 72), 24, 150);
         brightness = clamp(parseInt(p.getProperty("brightness"), 16), 1, 16);
         zoomFov = clamp(parseInt(p.getProperty("zoomFov"), 30), 10, 70);
         omniSprint = Boolean.parseBoolean(p.getProperty("omniSprint", "false"));
@@ -98,6 +111,12 @@ public final class ClientModules {
         p.setProperty("chinaHat", Boolean.toString(chinaHat));
         p.setProperty("aspectRatio", Boolean.toString(aspectRatio));
         p.setProperty("crosshair", Boolean.toString(crosshair));
+        p.setProperty("blockOverlay", Boolean.toString(blockOverlay));
+        p.setProperty("hitColor", Boolean.toString(hitColor));
+        p.setProperty("tabAnimation", Boolean.toString(tabAnimation));
+        p.setProperty("chatAnimation", Boolean.toString(chatAnimation));
+        p.setProperty("hotbarAnimation", Boolean.toString(hotbarAnimation));
+        p.setProperty("blockOverlayOpacity", Integer.toString(blockOverlayOpacity));
         p.setProperty("brightness", Integer.toString(brightness));
         p.setProperty("zoomFov", Integer.toString(zoomFov));
         p.setProperty("omniSprint", Boolean.toString(omniSprint));
@@ -125,6 +144,11 @@ public final class ClientModules {
             case "AspectRatio" -> aspectRatio;
             case "Crosshair" -> crosshair;
             case "FreeLook" -> freeLook;
+            case "BlockOverlay" -> blockOverlay;
+            case "HitColor" -> hitColor;
+            case "TabAnimation" -> tabAnimation;
+            case "ChatAnimation" -> chatAnimation;
+            case "HotbarAnimation" -> hotbarAnimation;
             default -> false;
         };
     }
@@ -159,6 +183,11 @@ public final class ClientModules {
                     freeLook = true;
                 }
             }
+            case "BlockOverlay" -> blockOverlay = !blockOverlay;
+            case "HitColor" -> hitColor = !hitColor;
+            case "TabAnimation" -> tabAnimation = !tabAnimation;
+            case "ChatAnimation" -> chatAnimation = !chatAnimation;
+            case "HotbarAnimation" -> hotbarAnimation = !hotbarAnimation;
         }
         save();
     }
@@ -197,7 +226,8 @@ public final class ClientModules {
 
     public static List<String> getEnabledModules() {
         List<String> enabled = new ArrayList<>();
-        for (String name : new String[]{"FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio", "Crosshair", "FreeLook"})
+        for (String name : new String[]{"FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
+                "Crosshair", "FreeLook", "BlockOverlay", "HitColor"})
             if (isEnabled(name)) enabled.add(name);
         return enabled;
     }
@@ -205,6 +235,22 @@ public final class ClientModules {
     public static int getBrightness() { return brightness; }
     public static int getZoomFov() { return zoomFov; }
     public static boolean isOmniSprint() { return omniSprint; }
+    public static int getBlockOverlayOpacity() { return blockOverlayOpacity; }
+    public static void cycleBlockOverlayOpacity() {
+        blockOverlayOpacity = blockOverlayOpacity >= 126 ? 48 : blockOverlayOpacity + 26;
+        save();
+    }
+    public static int getHitEntityId() { return hitEntityId; }
+    public static int getHitColorAlpha() {
+        long remaining = hitColorUntilNanos - System.nanoTime();
+        if (remaining <= 0L) return 0;
+        return (int)(150.0F * Math.min(1.0F, remaining / 360_000_000.0F));
+    }
+    public static void markHit(Entity entity) {
+        if (entity == null) return;
+        hitEntityId = entity.getId();
+        hitColorUntilNanos = System.nanoTime() + 360_000_000L;
+    }
     public static boolean isHudRight(String module) { return module.equals("FPS") ? fpsHudRight : coordinatesHudRight; }
     public static int getThemeIndex() { return themeIndex; }
     public static int getThemeStartColor() { return THEME_START_COLORS[themeIndex]; }

@@ -10,7 +10,11 @@
     "MouseHandlerMixin",
     "MouseHandlerAccessor",
     "RenderTypeInvoker",
-    "RenderPipelinesInvoker"
+    "RenderPipelinesInvoker",
+    "HotbarAnimationMixin",
+    "TabAnimationMixin",
+    "ChatAnimationMixin",
+    "HitColorMixin"
   ],
   "injectors": {
     "defaultRequire": 1
