@@ -14,7 +14,7 @@ public final class NexusScreen extends Screen {
     private static final String[] CATEGORIES = {"Visuals", "HUD", "Movement", "Render", "Settings"};
     private static final String[][] MODULES = {
             {"FullBright", "Zoom"},
-            {},
+            {"FPS", "Coordinates"},
             {"AutoSprint"},
             {},
             {}
@@ -67,10 +67,10 @@ public final class NexusScreen extends Screen {
 
             String[] modules = MODULES[selectedCategory];
             if (modules.length == 0) {
-                String note = selectedCategory == 1
-                        ? "HUD modules are being prepared."
-                        : selectedCategory == 3
-                        ? "Render modules are being prepared."
+                String note = selectedCategory == 3
+                        ? "Render overlays are coming next."
+                        : selectedCategory == 4
+                        ? "Configuration options are coming next."
                         : "No options in this section yet.";
                 g.drawString(font, note, cx + 2, cy + 62, 0xFF9A9DAB, false);
             } else {
@@ -149,10 +149,7 @@ public final class NexusScreen extends Screen {
         return super.keyPressed(input);
     }
 
-    @Override public void onClose() {
-        super.onClose();
-    }
-
+    @Override public void onClose() { super.onClose(); }
     @Override public boolean isPauseScreen() { return false; }
     private static int clamp(int value, int min, int max) { return Math.max(min, Math.min(max, value)); }
 }
