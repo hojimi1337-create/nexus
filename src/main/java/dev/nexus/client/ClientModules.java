@@ -1,7 +1,15 @@
 package dev.nexus.client;
 
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
 
 public final class ClientModules {
     private static boolean fullBright;
@@ -12,8 +20,48 @@ public final class ClientModules {
     private static double savedGamma = 1.0;
     private static int savedFov = 70;
     private static boolean zoomApplied;
+    private static final Path CONFIG_FILE = FabricLoader.getInstance()
+            .getConfigDir().resolve("nexus-client.properties");
 
     private ClientModules() {}
+
+    public static void load(Minecraft client) {
+        Properties properties = new Properties();
+        if (Files.exists(CONFIG_FILE)) {
+            try (InputStream input = Files.newInputStream(CONFIG_FILE)) {
+                properties.load(input);
+            } catch (IOException ignored) {
+                // Keep safe defaults if the config cannot be read.
+            }
+        }
+
+        fullBright = Boolean.parseBoolean(properties.getProperty("fullBright", "false"));
+        zoom = Boolean.parseBoolean(properties.getProperty("zoom", "false"));
+        autoSprint = Boolean.parseBoolean(properties.getProperty("autoSprint", "false"));
+        fpsHud = Boolean.parseBoolean(properties.getProperty("fpsHud", "false"));
+        coordinatesHud = Boolean.parseBoolean(properties.getProperty("coordinatesHud", "false"));
+
+        if (fullBright) savedGamma = client.options.gamma().get();
+        if (zoom) savedFov = client.options.fov().get();
+    }
+
+    private static void save() {
+        Properties properties = new Properties();
+        properties.setProperty("fullBright", Boolean.toString(fullBright));
+        properties.setProperty("zoom", Boolean.toString(zoom));
+        properties.setProperty("autoSprint", Boolean.toString(autoSprint));
+        properties.setProperty("fpsHud", Boolean.toString(fpsHud));
+        properties.setProperty("coordinatesHud", Boolean.toString(coordinatesHud));
+
+        try {
+            Files.createDirectories(CONFIG_FILE.getParent());
+            try (OutputStream output = Files.newOutputStream(CONFIG_FILE)) {
+                properties.store(output, "NEXUS Client settings");
+            }
+        } catch (IOException ignored) {
+            // A settings write failure should not interrupt the game.
+        }
+    }
 
     public static boolean isEnabled(String name) {
         return switch (name) {
@@ -43,6 +91,7 @@ public final class ClientModules {
             case "FPS" -> fpsHud = !fpsHud;
             case "Coordinates" -> coordinatesHud = !coordinatesHud;
         }
+        save();
     }
 
     public static void tick(Minecraft client) {
