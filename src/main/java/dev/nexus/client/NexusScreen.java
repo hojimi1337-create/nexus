@@ -2,6 +2,8 @@ package dev.nexus.client;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -15,29 +17,31 @@ public final class NexusScreen extends Screen {
 
     public NexusScreen() { super(Component.literal("NEXUS Client")); }
 
+    private int panelW() { return Math.min(PANEL_WIDTH, Math.max(220, width - 12)); }
+    private int panelH() { return Math.min(PANEL_HEIGHT, Math.max(160, height - 12)); }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        int panelW = Math.min(PANEL_WIDTH, Math.max(220, width - 12));
-        int panelH = Math.min(PANEL_HEIGHT, Math.max(160, height - 12));
+        int pw = panelW(), ph = panelH();
         if (!positioned) {
-            panelX = Math.max(0, (width - panelW) / 2);
-            panelY = Math.max(0, (height - panelH) / 2);
+            panelX = Math.max(0, (width - pw) / 2);
+            panelY = Math.max(0, (height - ph) / 2);
             positioned = true;
         }
-        panelX = clamp(panelX, 0, Math.max(0, width - panelW));
-        panelY = clamp(panelY, 0, Math.max(0, height - panelH));
+        panelX = clamp(panelX, 0, Math.max(0, width - pw));
+        panelY = clamp(panelY, 0, Math.max(0, height - ph));
 
         g.fill(0, 0, width, height, 0x99060910);
-        g.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xF012141D);
-        g.fill(panelX, panelY, panelX + panelW, panelY + 3, 0xFF9B76E8);
-        g.fill(panelX, panelY + 3, panelX + panelW, panelY + 55, 0xFF171923);
+        g.fill(panelX, panelY, panelX + pw, panelY + ph, 0xF012141D);
+        g.fill(panelX, panelY, panelX + pw, panelY + 3, 0xFF9B76E8);
+        g.fill(panelX, panelY + 3, panelX + pw, panelY + 55, 0xFF171923);
         g.drawString(font, "N E X U S", panelX + 18, panelY + 15, 0xFFE7DDFB, false);
         g.drawString(font, "CLIENT  /  FABRIC 1.21.11", panelX + 18, panelY + 32, 0xFF85899B, false);
 
-        if (panelW >= 380) {
-            g.drawString(font, "RIGHT SHIFT  ·  ESC", panelX + panelW - 142, panelY + 23, 0xFF8F91A1, false);
+        if (pw >= 380) {
+            g.drawString(font, "RIGHT SHIFT  ·  ESC", panelX + pw - 142, panelY + 23, 0xFF8F91A1, false);
             int sx = panelX + 12, sy = panelY + 68;
-            g.fill(sx, sy, sx + 132, panelY + panelH - 14, 0xFF191C27);
+            g.fill(sx, sy, sx + 132, panelY + ph - 14, 0xFF191C27);
             for (int i = 0; i < CATEGORIES.length; i++) {
                 int ry = sy + 10 + i * 38;
                 boolean active = i == selectedCategory;
@@ -50,19 +54,21 @@ public final class NexusScreen extends Screen {
             int cx = panelX + 160, cy = panelY + 76;
             g.drawString(font, CATEGORIES[selectedCategory], cx, cy, 0xFFE8E3F1, false);
             g.drawString(font, "NEXUS CLIENT  /  WORKSPACE", cx, cy + 17, 0xFF85899B, false);
-            g.fill(cx, cy + 40, panelX + panelW - 16, cy + 41, 0xFF303340);
-            g.fill(cx, cy + 54, panelX + panelW - 16, Math.min(panelY + panelH - 12, cy + 112), 0xFF1B1E29);
-            g.drawString(font, "Interface foundation is ready.", cx + 13, cy + 69, 0xFFD8D3E2, false);
+            g.fill(cx, cy + 40, panelX + pw - 16, cy + 41, 0xFF303340);
+            int cardBottom = Math.min(panelY + ph - 12, cy + 112);
+            if (cardBottom > cy + 54) g.fill(cx, cy + 54, panelX + pw - 16, cardBottom, 0xFF1B1E29);
+            if (cy + 69 < panelY + ph - 8)
+                g.drawString(font, "Interface foundation is ready.", cx + 13, cy + 69, 0xFFD8D3E2, false);
         } else {
             g.drawString(font, "Resize game window for full GUI", panelX + 14, panelY + 76, 0xFFD8D3E2, false);
         }
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0) {
-            int panelW = Math.min(PANEL_WIDTH, Math.max(220, width - 12));
-            if (panelW >= 380) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        double mx = click.x(), my = click.y();
+        if (click.button() == 0) {
+            if (panelW() >= 380) {
                 int sx = panelX + 12, sy = panelY + 68;
                 for (int i = 0; i < CATEGORIES.length; i++) {
                     int ry = sy + 10 + i * 38;
@@ -72,41 +78,39 @@ public final class NexusScreen extends Screen {
                     }
                 }
             }
-            if (mx >= panelX && mx <= panelX + panelW && my >= panelY && my <= panelY + 55) {
+            if (mx >= panelX && mx <= panelX + panelW() && my >= panelY && my <= panelY + 55) {
                 dragging = true;
                 dragOffsetX = mx - panelX;
                 dragOffsetY = my - panelY;
                 return true;
             }
         }
-        return super.mouseClicked(mx, my, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseReleased(double mx, double my, int button) {
-        if (button == 0) dragging = false;
-        return super.mouseReleased(mx, my, button);
+    public boolean mouseReleased(MouseButtonEvent click) {
+        if (click.button() == 0) dragging = false;
+        return super.mouseReleased(click);
     }
 
     @Override
-    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (dragging && button == 0) {
-            int panelW = Math.min(PANEL_WIDTH, Math.max(220, width - 12));
-            int panelH = Math.min(PANEL_HEIGHT, Math.max(160, height - 12));
-            panelX = clamp((int)(mx - dragOffsetX), 0, Math.max(0, width - panelW));
-            panelY = clamp((int)(my - dragOffsetY), 0, Math.max(0, height - panelH));
+    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
+        if (dragging && click.button() == 0) {
+            panelX = clamp((int)(click.x() - dragOffsetX), 0, Math.max(0, width - panelW()));
+            panelY = clamp((int)(click.y() - dragOffsetY), 0, Math.max(0, height - panelH()));
             return true;
         }
-        return super.mouseDragged(mx, my, button, dx, dy);
+        return super.mouseDragged(click, dx, dy);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+    public boolean keyPressed(KeyEvent input) {
+        if (input.key() == GLFW.GLFW_KEY_ESCAPE || input.key() == GLFW.GLFW_KEY_RIGHT_SHIFT) {
             onClose();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(input);
     }
 
     @Override public boolean isPauseScreen() { return false; }
