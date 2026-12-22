@@ -233,26 +233,25 @@ public final class NexusScreen extends Screen {
         g.drawString(font, "MODULE KEYBINDS", x + 10, y + 49, 0xFFAAA7B1, false);
         g.drawString(font, "CLICK TO CHANGE", x + 10, y + 63, 0xFF6F6D77, false);
 
-        int rowY = y + 86;
+        int rowY = y + 82;
         for (String module : BIND_MODULES) {
-            if (rowY + 41 > y + h - 8) break;
+            if (rowY + 23 > y + h - 8) break;
 
             boolean waiting = module.equals(bindingModule);
-            drawRoundedRect(g, x + 7, rowY, w - 14, 36, 7,
+            drawRoundedRect(g, x + 7, rowY, w - 14, 23, 6,
                     waiting ? 0xFF34303E : 0xD91B1C21);
-            g.drawString(font, trimToWidth(module, w - 83),
-                    x + 13, rowY + 7,
+            g.drawString(font, trimToWidth(module, w - 78),
+                    x + 12, rowY + 7,
                     ClientModules.isEnabled(module) ? 0xFFF1EDF7 : 0xFFB4B1BB, false);
 
             String key = waiting ? "PRESS" : ClientModules.getBindName(module);
-            int keyWidth = Math.max(35, Math.min(55, font.width(key) + 12));
-            g.fill(x + w - keyWidth - 13, rowY + 8,
-                    x + w - 13, rowY + 27,
+            int keyWidth = Math.max(32, Math.min(52, font.width(key) + 10));
+            drawRoundedRect(g, x + w - keyWidth - 12, rowY + 3, keyWidth, 17, 5,
                     waiting ? ClientModules.getThemeEndColor() : 0xFF34353D);
-            drawCentered(g, key, x + w - keyWidth - 13, rowY + 14,
+            drawCentered(g, key, x + w - keyWidth - 12, rowY + 8,
                     keyWidth, 0xFFF1EEF6);
 
-            rowY += 40;
+            rowY += 25;
         }
 
         if (bindingModule != null) {
@@ -592,13 +591,13 @@ public final class NexusScreen extends Screen {
             }
 
             if (i == 3 && click.button() == 0) {
-                int rowY = panelY + 86;
+                int rowY = panelY + 82;
                 for (String module : BIND_MODULES) {
-                    if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 36)) {
+                    if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 23)) {
                         bindingModule = module;
                         return true;
                     }
-                    rowY += 40;
+                    rowY += 25;
                 }
                 return true;
             }
