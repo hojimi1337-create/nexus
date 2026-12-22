@@ -89,12 +89,12 @@ public final class NexusTitleScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         this.renderPanorama(graphics, delta);
-        this.renderBlurredBackground(graphics);
+        // Keep the panorama without requesting the global screen blur.
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        // Deep graphite tint over the vanilla blurred panorama, close to the reference.
+        // Deep graphite tint over the vanilla panorama, close to the reference.
         graphics.fill(0, 0, this.width, this.height, 0xA7080A12);
 
         int logoSize = 38;
