@@ -14,7 +14,8 @@
     "HotbarAnimationMixin",
     "TabAnimationMixin",
     "ChatAnimationMixin",
-    "HitColorMixin"
+    "HitColorMixin",
+    "ItemPhysicMixin"
   ],
   "injectors": {
     "defaultRequire": 1

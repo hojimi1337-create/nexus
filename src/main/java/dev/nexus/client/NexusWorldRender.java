@@ -184,9 +184,10 @@ public final class NexusWorldRender {
             Matrix4f matrix = matrices.last().pose();
             VertexConsumer hat = consumers.getBuffer(CHINA_HAT_RENDER_TYPE);
 
-            final float brimRadius = 1.18F;
+            float hatScale = ClientModules.getChinaHatSize() / 100.0F;
+            final float brimRadius = 1.18F * hatScale;
             final float brimY = 0.015F;
-            final float peakY = 0.51F;
+            final float peakY = 0.51F * hatScale;
 
             // Jade-green translucent surface, like the supplied reference.
             // Alpha is intentionally below opaque so the player's head remains visible through it.
@@ -217,8 +218,8 @@ public final class NexusWorldRender {
             }
 
             // Fine, dark-green rolled edge: only a narrow rim, not a second flat disk.
-            final float rimInnerRadius = brimRadius - 0.035F;
-            final float rimBottomY = brimY - 0.028F;
+            final float rimInnerRadius = brimRadius - 0.035F * hatScale;
+            final float rimBottomY = brimY - 0.028F * hatScale;
             for (int i = 0; i < SEGMENTS; i++) {
                 float a0 = angle(i);
                 float a1 = angle(i + 1);

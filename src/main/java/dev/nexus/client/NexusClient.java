@@ -25,7 +25,6 @@ public final class NexusClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_SHIFT, category
         ));
 
-        // Fallback access path: open the GUI with /nexus or /nexusgui in chat.
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommandManager.literal("nexus")
                     .executes(context -> openMenu()));
@@ -36,8 +35,10 @@ public final class NexusClient implements ClientModInitializer {
         ClientModules.load(Minecraft.getInstance());
         NexusHud.register();
         NexusWorldRender.register();
+        NexusVisualEffects.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientModules.tick(client);
+            NexusVisualEffects.tick(client);
             while (openMenuKey.consumeClick()) {
                 if (client.screen instanceof NexusScreen) client.setScreen(null);
                 else if (client.screen == null) client.setScreen(new NexusScreen());
@@ -47,11 +48,8 @@ public final class NexusClient implements ClientModInitializer {
 
     private static int openMenu() {
         Minecraft client = Minecraft.getInstance();
-        if (client.screen instanceof NexusScreen) {
-            client.setScreen(null);
-        } else {
-            client.setScreen(new NexusScreen());
-        }
+        if (client.screen instanceof NexusScreen) client.setScreen(null);
+        else client.setScreen(new NexusScreen());
         return 1;
     }
 }
