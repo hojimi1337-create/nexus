@@ -1,7 +1,9 @@
 package dev.nexus.client;
 
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -53,8 +55,9 @@ public final class NexusScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mx = click.x(), my = click.y();
+        if (click.button() == 0) {
             int sx = panelX + 12, sy = panelY + 68;
             for (int i = 0; i < CATEGORIES.length; i++) {
                 int ry = sy + 10 + i * 38;
@@ -70,34 +73,34 @@ public final class NexusScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mx, my, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseReleased(double mx, double my, int button) {
-        if (button == 0) dragging = false;
-        return super.mouseReleased(mx, my, button);
+    public boolean mouseReleased(Click click) {
+        if (click.button() == 0) dragging = false;
+        return super.mouseReleased(click);
     }
 
     @Override
-    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (dragging && button == 0) {
-            panelX = clamp((int)(mx - dragOffsetX), 0, Math.max(0, width - PANEL_WIDTH));
-            panelY = clamp((int)(my - dragOffsetY), 0, Math.max(0, height - PANEL_HEIGHT));
+    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        if (dragging && click.button() == 0) {
+            panelX = clamp((int)(click.x() - dragOffsetX), 0, Math.max(0, width - PANEL_WIDTH));
+            panelY = clamp((int)(click.y() - dragOffsetY), 0, Math.max(0, height - PANEL_HEIGHT));
             return true;
         }
-        return super.mouseDragged(mx, my, button, dx, dy);
+        return super.mouseDragged(click, offsetX, offsetY);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+    public boolean keyPressed(KeyInput input) {
+        if (input.key() == GLFW.GLFW_KEY_ESCAPE || input.key() == GLFW.GLFW_KEY_RIGHT_SHIFT) {
             onClose();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(input);
     }
 
     @Override public boolean isPauseScreen() { return false; }
-    private static int clamp(int v, int min, int max) { return Math.max(min, Math.min(max, v)); }
+    private static int clamp(int value, int min, int max) { return Math.max(min, Math.min(max, value)); }
 }
