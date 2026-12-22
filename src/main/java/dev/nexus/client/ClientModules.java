@@ -2,6 +2,7 @@ package dev.nexus.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import org.lwjgl.glfw.GLFW;
@@ -25,6 +26,8 @@ public final class ClientModules {
     private static boolean omniSprint, fpsHudRight, coordinatesHudRight;
     private static int themeIndex, aspectRatioIndex, crosshairStyle;
     private static float freeLookYaw, freeLookPitch;
+    private static CameraType savedFreeLookCameraType = CameraType.FIRST_PERSON;
+    private static boolean freeLookPerspectiveSaved;
     private static final double[] ASPECT_RATIOS = {16.0 / 9.0, 4.0 / 3.0, 5.0 / 4.0, 21.0 / 9.0};
     private static final String[] ASPECT_RATIO_NAMES = {"16:9", "4:3", "5:4", "21:9"};
     private static final String[] CROSSHAIR_STYLE_NAMES = {"PLUS", "DOT", "CIRCLE"};
@@ -73,6 +76,7 @@ public final class ClientModules {
         aspectRatioIndex = clamp(parseInt(p.getProperty("aspectRatioIndex"), 0), 0, 3);
         crosshairStyle = clamp(parseInt(p.getProperty("crosshairStyle"), 0), 0, 2);
         freeLook = false;
+        freeLookPerspectiveSaved = false;
         for (String name : MODULE_NAMES) BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
         if (zoom) savedFov = client.options.fov().get();
     }
@@ -144,13 +148,16 @@ public final class ClientModules {
             case "AspectRatio" -> aspectRatio = !aspectRatio;
             case "Crosshair" -> crosshair = !crosshair;
             case "FreeLook" -> {
-                if (!freeLook) {
-                    if (client.player != null) {
-                        freeLookYaw = client.player.getYRot();
-                        freeLookPitch = client.player.getXRot();
-                    }
+                if (freeLook) {
+                    disableFreeLook(client);
+                } else if (client.player != null) {
+                    freeLookYaw = client.player.getYRot();
+                    freeLookPitch = client.player.getXRot();
+                    savedFreeLookCameraType = client.options.getCameraType();
+                    freeLookPerspectiveSaved = true;
+                    client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
                     freeLook = true;
-                } else freeLook = false;
+                }
             }
         }
         save();
@@ -215,6 +222,14 @@ public final class ClientModules {
     public static float getFreeLookYaw() { return freeLookYaw; }
     public static float getFreeLookPitch() { return freeLookPitch; }
 
+    private static void disableFreeLook(Minecraft client) {
+        freeLook = false;
+        if (freeLookPerspectiveSaved) {
+            client.options.setCameraType(savedFreeLookCameraType);
+            freeLookPerspectiveSaved = false;
+        }
+    }
+
     public static void updateFreeLook(double deltaX, double deltaY, Minecraft client) {
         if (!freeLook || client.player == null) return;
         double sensitivity = client.options.sensitivity().get();
@@ -254,7 +269,7 @@ public final class ClientModules {
         handleBinds(client);
         if (client.player == null) {
             if (zoomApplied) restoreFov(client);
-            freeLook = false;
+            if (freeLook || freeLookPerspectiveSaved) disableFreeLook(client);
             return;
         }
         if (zoom && !zoomApplied) {
