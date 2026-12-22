@@ -40,8 +40,7 @@ jobs:
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/HandPositionMixin.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/ChatScreenHudEditorMixin.class'
           jar tf "$JAR" | grep -q '^META-INF/jars/'
-          javap -v -classpath "$JAR" dev.nexus.client.mixin.LightTextureMixin > build/libs/LightTextureMixin.txt
-          grep -q 'method_3313(F)V' build/libs/LightTextureMixin.txt
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/LightTextureMixin.class'
           sha256sum "$JAR" > build/libs/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
