@@ -21,7 +21,8 @@ public final class NexusScreen extends Screen {
             {"AutoSprint"},
             {"FullBright", "Zoom", "FreeLook"},
             {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
-                    "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation"},
+                    "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
+                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles"},
             {},
             {}
     };
@@ -29,7 +30,8 @@ public final class NexusScreen extends Screen {
     private static final String[] BIND_MODULES = {
             "FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
             "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList",
-            "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation"
+            "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles"
     };
 
     private static final String[] THEMES = {
@@ -53,9 +55,12 @@ public final class NexusScreen extends Screen {
     private float openProgress;
     private long lastFrameNanos = System.nanoTime();
     private final Map<String, Float> hoverProgress = new HashMap<>();
+    private final int[] listScrollOffsets = new int[COLUMNS.length];
+    private int binderScrollOffset;
+    private int themeScrollOffset;
 
     public NexusScreen() {
-        super(Component.literal("NEXUS Client"));
+        super(Component.literal("NEXUS VISUAL"));
     }
 
     private void updateLayout() {
@@ -113,18 +118,18 @@ public final class NexusScreen extends Screen {
 
     private void renderTopBar(GuiGraphics g) {
         int accent = ClientModules.getThemeEndColor();
-        drawRoundedRect(g, 7, 7, 106, 27, 8, 0xE915161B);
+        drawRoundedRect(g, 7, 7, 145, 27, 8, 0xE915161B);
         g.fill(7, 7, 10, 34, accent);
         g.drawString(font, "◇", 17, 15, accent, false);
-        g.drawString(font, "NEXUS", 34, 15, 0xFFF0EDF5, false);
+        g.drawString(font, "NEXUS VISUAL", 34, 15, 0xFFF0EDF5, false);
 
-        drawTopButton(g, 120, 7, 92, 27, "KEYBINDS", activeColumn == 3);
-        drawTopButton(g, 219, 7, 92, 27,
+        drawTopButton(g, 160, 7, 84, 27, "KEYBINDS", activeColumn == 3);
+        drawTopButton(g, 251, 7, 103, 27,
                 ClientModules.isEnabled("ArrayList") ? "ARRAYLIST ON" : "ARRAYLIST OFF",
                 ClientModules.isEnabled("ArrayList"));
 
         String version = "FABRIC 1.21.11";
-        g.drawString(font, version, 322, 16, 0xFFB4B2BC, false);
+        g.drawString(font, version, 365, 16, 0xFFB4B2BC, false);
 
         String close = "RIGHT SHIFT  ·  CLOSE";
         g.drawString(font, close, width - font.width(close) - 12, 16,
@@ -179,17 +184,34 @@ public final class NexusScreen extends Screen {
     private void renderModuleList(GuiGraphics g, int index, int x, int y, int w, int h,
                                   int mouseX, int mouseY, float frameTime) {
         String[] modules = MODULES[index];
-        int rowY = y + 46;
+        int contentTop = y + 46;
+        int contentBottom = y + h - 10;
+        int visibleHeight = contentBottom - contentTop;
+        int totalHeight = modules.length * 34;
+        int maxScroll = Math.max(0, (totalHeight - visibleHeight + 33) / 34);
+        listScrollOffsets[index] = Math.max(0, Math.min(maxScroll, listScrollOffsets[index]));
 
-        for (String module : modules) {
-            if (rowY + 28 > y + h - 10) break;
+        g.enableScissor(x + 4, contentTop, x + w - 4, contentBottom);
+        for (int item = 0; item < modules.length; item++) {
+            String module = modules[item];
+            int rowY = contentTop + item * 34 - listScrollOffsets[index] * 34;
+            if (rowY + 28 < contentTop || rowY > contentBottom) continue;
             float target = inside(mouseX, mouseY, x + 7, rowY, x + w - 7, rowY + 28)
                     ? 1.0F : 0.0F;
             float current = hoverProgress.getOrDefault(module, 0.0F);
             current += (target - current) * Math.min(1.0F, frameTime * 16.0F);
             hoverProgress.put(module, current);
             drawModuleRow(g, x + 7, rowY, w - 14, module, current);
-            rowY += 34;
+        }
+        g.disableScissor();
+
+        if (maxScroll > 0) {
+            int trackTop = contentTop + 2;
+            int trackHeight = Math.max(20, visibleHeight - 4);
+            int thumbHeight = Math.max(18, trackHeight * visibleHeight / Math.max(visibleHeight, totalHeight));
+            int thumbY = trackTop + (trackHeight - thumbHeight) * listScrollOffsets[index] / maxScroll;
+            drawRoundedRect(g, x + w - 5, trackTop, 2, trackHeight, 1, 0x553F4048);
+            drawRoundedRect(g, x + w - 5, thumbY, 2, thumbHeight, 1, ClientModules.getThemeEndColor());
         }
 
         if (modules.length == 0) {
@@ -233,59 +255,60 @@ public final class NexusScreen extends Screen {
         g.drawString(font, "MODULE KEYBINDS", x + 10, y + 49, 0xFFAAA7B1, false);
         g.drawString(font, "CLICK TO CHANGE", x + 10, y + 63, 0xFF6F6D77, false);
 
-        int rowY = y + 82;
-        for (String module : BIND_MODULES) {
-            if (rowY + 23 > y + h - 8) break;
+        int contentTop = y + 82;
+        int contentBottom = y + h - 8;
+        int visibleHeight = contentBottom - contentTop;
+        int totalHeight = BIND_MODULES.length * 25;
+        int maxScroll = Math.max(0, (totalHeight - visibleHeight + 24) / 25);
+        binderScrollOffset = Math.max(0, Math.min(maxScroll, binderScrollOffset));
 
+        g.enableScissor(x + 4, contentTop, x + w - 4, contentBottom);
+        for (int i = 0; i < BIND_MODULES.length; i++) {
+            String module = BIND_MODULES[i];
+            int rowY = contentTop + i * 25 - binderScrollOffset * 25;
+            if (rowY + 23 < contentTop || rowY > contentBottom) continue;
             boolean waiting = module.equals(bindingModule);
-            drawRoundedRect(g, x + 7, rowY, w - 14, 23, 6,
-                    waiting ? 0xFF34303E : 0xD91B1C21);
-            g.drawString(font, trimToWidth(module, w - 78),
-                    x + 12, rowY + 7,
+            drawRoundedRect(g, x + 7, rowY, w - 14, 23, 6, waiting ? 0xFF34303E : 0xD91B1C21);
+            g.drawString(font, trimToWidth(module, w - 78), x + 12, rowY + 7,
                     ClientModules.isEnabled(module) ? 0xFFF1EDF7 : 0xFFB4B1BB, false);
-
             String key = waiting ? "PRESS" : ClientModules.getBindName(module);
             int keyWidth = Math.max(32, Math.min(52, font.width(key) + 10));
             drawRoundedRect(g, x + w - keyWidth - 12, rowY + 3, keyWidth, 17, 5,
                     waiting ? ClientModules.getThemeEndColor() : 0xFF34353D);
-            drawCentered(g, key, x + w - keyWidth - 12, rowY + 8,
-                    keyWidth, 0xFFF1EEF6);
-
-            rowY += 25;
+            drawCentered(g, key, x + w - keyWidth - 12, rowY + 8, keyWidth, 0xFFF1EEF6);
         }
-
+        g.disableScissor();
+        if (maxScroll > 0) {
+            int trackTop=contentTop+2, trackHeight=visibleHeight-4;
+            int thumbHeight=Math.max(18,trackHeight*visibleHeight/totalHeight);
+            int thumbY=trackTop+(trackHeight-thumbHeight)*binderScrollOffset/maxScroll;
+            drawRoundedRect(g,x+w-5,trackTop,2,trackHeight,1,0x553F4048);
+            drawRoundedRect(g,x+w-5,thumbY,2,thumbHeight,1,ClientModules.getThemeEndColor());
+        }
         if (bindingModule != null) {
-            g.drawString(font, "Waiting: " + bindingModule, x + 10,
-                    y + h - 22, ClientModules.getThemeStartColor(), false);
+            g.drawString(font, "Waiting: " + bindingModule, x + 10, y + h - 22,
+                    ClientModules.getThemeStartColor(), false);
         }
     }
 
     private void renderThemes(GuiGraphics g, int x, int y, int w, int h) {
-        int rowY = y + 48;
         int selected = ClientModules.getThemeIndex();
-
-        for (int i = 0; i < THEMES.length; i++) {
-            if (rowY + 48 > y + h - 8) break;
-
-            boolean active = i == selected;
-            drawRoundedRect(g, x + 7, rowY, w - 14, 42, 7,
-                    active ? 0xFF292830 : 0xD91B1C21);
-            if (active) {
-                g.fill(x + 7, rowY, x + 9, rowY + 42,
-                        ClientModules.getThemeEndColor());
-            }
-
-            g.drawString(font, THEMES[i], x + 13, rowY + 7,
-                    active ? 0xFFF2EFF7 : 0xFFB7B4BE, false);
-            drawGradient(g, x + 13, rowY + 24, w - 26, 10,
-                    themeStart(i), themeEnd(i));
-
-            if (active) {
-                g.drawString(font, "✓", x + w - 19, rowY + 7,
-                        0xFFF6F2FA, false);
-            }
-            rowY += 48;
+        int contentTop=y+48, contentBottom=y+h-8;
+        int visibleHeight=contentBottom-contentTop, totalHeight=THEMES.length*48;
+        int maxScroll=Math.max(0,(totalHeight-visibleHeight+47)/48);
+        themeScrollOffset=Math.max(0,Math.min(maxScroll,themeScrollOffset));
+        g.enableScissor(x+4,contentTop,x+w-4,contentBottom);
+        for(int i=0;i<THEMES.length;i++) {
+            int rowY=contentTop+i*48-themeScrollOffset*48;
+            if(rowY+42<contentTop||rowY>contentBottom) continue;
+            boolean active=i==selected;
+            drawRoundedRect(g,x+7,rowY,w-14,42,7,active?0xFF292830:0xD91B1C21);
+            if(active) g.fill(x+7,rowY,x+9,rowY+42,ClientModules.getThemeEndColor());
+            g.drawString(font,THEMES[i],x+13,rowY+7,active?0xFFF2EFF7:0xFFB7B4BE,false);
+            drawGradient(g,x+13,rowY+24,w-26,10,themeStart(i),themeEnd(i));
+            if(active) g.drawString(font,"✓",x+w-19,rowY+7,0xFFF6F2FA,false);
         }
+        g.disableScissor();
     }
 
     private int themeStart(int index) {
@@ -384,10 +407,12 @@ public final class NexusScreen extends Screen {
                         ClientModules.isEnabled("ArrayList"));
             }
             case "ChinaHat" -> {
-                g.drawString(font, "Decorative hat above your player", x + 8, y + 13, 0xFFE7E3EB, false);
-                drawPill(g, x + 8, y + 47, right - x - 16, 25, "THEME COLOR", true);
-                drawGradient(g, x + 8, y + 83, right - x - 16, 10,
-                        ClientModules.getThemeStartColor(), ClientModules.getThemeEndColor());
+                g.drawString(font, "Hat size", x + 8, y + 12, 0xFFE7E3EB, false);
+                drawRightText(g, ClientModules.getChinaHatSize() + "%", right - 8, y + 12, ClientModules.getThemeStartColor());
+                drawSlider(g, x + 10, y + 61, right - 10, y + 66,
+                        (ClientModules.getChinaHatSize() - 60) / 100.0);
+                g.drawString(font, "60%", x + 9, y + 76, 0xFF77747F, false);
+                drawRightText(g, "160%", right - 12, y + 76, 0xFF77747F);
             }
             case "AspectRatio" -> {
                 g.drawString(font, "Screen aspect ratio", x + 8, y + 13, 0xFFE7E3EB, false);
@@ -413,6 +438,31 @@ public final class NexusScreen extends Screen {
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "THEME COLOR", true);
                 drawGradient(g, x + 8, y + 83, right - x - 16, 10,
                         ClientModules.getThemeStartColor(), ClientModules.getThemeEndColor());
+            }
+            case "TargetESP" -> {
+                g.drawString(font, "Target effect style", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        ClientModules.getTargetEspModeName() + "  ·  CLICK TO CYCLE", true);
+            }
+            case "HitBubble" -> {
+                g.drawString(font, "Animated bubbles at hit position", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "ON HIT", true);
+            }
+            case "HitParticles" -> {
+                g.drawString(font, "Particles on successful hits", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "THEME COLORS", true);
+            }
+            case "JumpCircles" -> {
+                g.drawString(font, "Expanding ring when you jump", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "TAKEOFF EFFECT", true);
+            }
+            case "WorldParticles" -> {
+                g.drawString(font, "Ambient particles around the player", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "LOW DENSITY", true);
+            }
+            case "ItemPhysic" -> {
+                g.drawString(font, "Dropped item visual rotation", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "CLIENT VISUAL", true);
             }
             case "TabAnimation", "ChatAnimation", "HotbarAnimation" -> {
                 g.drawString(font, "Smooth slide transition", x + 8, y + 13, 0xFFE7E3EB, false);
@@ -503,7 +553,13 @@ public final class NexusScreen extends Screen {
             case "TabAnimation" -> "Animated player list";
             case "ChatAnimation" -> "Animated chat messages";
             case "HotbarAnimation" -> "Animated selected slot";
-            default -> "NEXUS module";
+            case "HitBubble" -> "Animated bubbles at hit position";
+            case "ItemPhysic" -> "Client-side dropped item orientation";
+            case "JumpCircles" -> "Expanding rings under your feet";
+            case "HitParticles" -> "Particles on successful hits";
+            case "TargetESP" -> "Effect around entity under your crosshair";
+            case "WorldParticles" -> "Ambient decorative world particles";
+            default -> "NEXUS VISUAL module";
         };
     }
 
@@ -515,12 +571,12 @@ public final class NexusScreen extends Screen {
 
         // Top shortcuts.
         if (click.button() == 0 && my >= 7 && my <= 34) {
-            if (mx >= 120 && mx <= 212) {
+            if (mx >= 160 && mx <= 244) {
                 activeColumn = 3;
                 selectedModule = null;
                 return true;
             }
-            if (mx >= 219 && mx <= 311) {
+            if (mx >= 251 && mx <= 354) {
                 ClientModules.toggle("ArrayList", Minecraft.getInstance());
                 return true;
             }
@@ -566,6 +622,11 @@ public final class NexusScreen extends Screen {
                     case "AspectRatio" -> ClientModules.cycleAspectRatio();
                     case "Crosshair" -> ClientModules.cycleCrosshairStyle();
                     case "BlockOverlay" -> ClientModules.cycleBlockOverlayOpacity();
+                    case "TargetESP" -> ClientModules.cycleTargetEspMode();
+                    case "ChinaHat" -> {
+                        double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
+                        ClientModules.setChinaHatSize((int)Math.round(60.0 + progress * 100.0));
+                    }
                 }
                 return true;
             }
@@ -579,33 +640,36 @@ public final class NexusScreen extends Screen {
             activeColumn = i;
 
             if (i == 4 && click.button() == 0) {
-                int rowY = panelY + 48;
+                int contentTop = panelY + 48;
                 for (int theme = 0; theme < THEMES.length; theme++) {
+                    int rowY = contentTop + theme * 48 - themeScrollOffset * 48;
                     if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 42)) {
                         ClientModules.setThemeIndex(theme);
                         return true;
                     }
-                    rowY += 48;
                 }
                 return true;
             }
 
             if (i == 3 && click.button() == 0) {
-                int rowY = panelY + 82;
-                for (String module : BIND_MODULES) {
+                int contentTop = panelY + 82;
+                for (int bindIndex = 0; bindIndex < BIND_MODULES.length; bindIndex++) {
+                    String module = BIND_MODULES[bindIndex];
+                    int rowY = contentTop + bindIndex * 25 - binderScrollOffset * 25;
                     if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 23)) {
                         bindingModule = module;
                         return true;
                     }
-                    rowY += 25;
                 }
                 return true;
             }
 
             if (i != 3 && i != 4) {
                 String[] modules = MODULES[i];
-                int rowY = panelY + 46;
-                for (String module : modules) {
+                int contentTop = panelY + 46;
+                for (int moduleIndex = 0; moduleIndex < modules.length; moduleIndex++) {
+                    String module = modules[moduleIndex];
+                    int rowY = contentTop + moduleIndex * 34 - listScrollOffsets[i] * 34;
                     if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 28)) {
                         if (click.button() == 1) {
                             selectedModule = module;
@@ -615,13 +679,40 @@ public final class NexusScreen extends Screen {
                         }
                         return true;
                     }
-                    rowY += 34;
                 }
             }
             return true;
         }
 
         return super.mouseClicked(click, doubled);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY,
+                                 double horizontalAmount, double verticalAmount) {
+        updateLayout();
+        if (verticalAmount == 0.0) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        for (int i = 0; i < COLUMNS.length; i++) {
+            int x = columnX(i);
+            if (!inside(mouseX, mouseY, x, panelY + 42, x + columnWidth, panelY + panelHeight - 6)) continue;
+            int direction = verticalAmount < 0.0 ? 1 : -1;
+            if (i == 3) {
+                int visible = Math.max(1, (panelHeight - 98) / 25);
+                int max = Math.max(0, BIND_MODULES.length - visible);
+                binderScrollOffset = Math.max(0, Math.min(max, binderScrollOffset + direction));
+            } else if (i == 4) {
+                int visible = Math.max(1, (panelHeight - 64) / 48);
+                int max = Math.max(0, THEMES.length - visible);
+                themeScrollOffset = Math.max(0, Math.min(max, themeScrollOffset + direction));
+            } else if (selectedModule == null || selectedColumn() != i) {
+                int visible = Math.max(1, (panelHeight - 56) / 34);
+                int max = Math.max(0, MODULES[i].length - visible);
+                listScrollOffsets[i] = Math.max(0, Math.min(max, listScrollOffsets[i] + direction));
+            }
+            activeColumn = i;
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override

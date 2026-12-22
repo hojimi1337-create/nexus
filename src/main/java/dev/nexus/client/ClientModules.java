@@ -25,10 +25,16 @@ public final class ClientModules {
     private static boolean arrayListHud = true, chinaHat, aspectRatio, crosshair, freeLook;
     private static boolean blockOverlay, hitColor;
     private static boolean tabAnimation = true, chatAnimation = true, hotbarAnimation = true;
+    private static boolean hitBubble, itemPhysic, jumpCircles, hitParticles, targetEsp, worldParticles;
     private static int brightness = 16, zoomFov = 30;
     private static boolean omniSprint, fpsHudRight, coordinatesHudRight;
     private static int themeIndex, aspectRatioIndex, crosshairStyle;
     private static int blockOverlayOpacity = 72;
+    private static int chinaHatSize = 100;
+    private static int targetEspMode;
+    private static final String[] TARGET_ESP_MODES = {
+            "GHOSTS", "CIRCLE", "SQUARE", "ORBIT", "RINGS", "RIBBONS", "SCANNER"
+    };
     private static int hitEntityId = -1;
     private static long hitColorUntilNanos;
     private static float freeLookYaw, freeLookPitch;
@@ -50,7 +56,8 @@ public final class ClientModules {
     private static final String[] MODULE_NAMES = {
             "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList",
             "ChinaHat", "AspectRatio", "Crosshair", "FreeLook",
-            "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation"
+            "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles"
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
@@ -80,6 +87,14 @@ public final class ClientModules {
         chatAnimation = Boolean.parseBoolean(p.getProperty("chatAnimation", "true"));
         hotbarAnimation = Boolean.parseBoolean(p.getProperty("hotbarAnimation", "true"));
         blockOverlayOpacity = clamp(parseInt(p.getProperty("blockOverlayOpacity"), 72), 24, 150);
+        chinaHatSize = clamp(parseInt(p.getProperty("chinaHatSize"), 100), 60, 160);
+        targetEspMode = clamp(parseInt(p.getProperty("targetEspMode"), 0), 0, TARGET_ESP_MODES.length - 1);
+        hitBubble = Boolean.parseBoolean(p.getProperty("hitBubble", "false"));
+        itemPhysic = Boolean.parseBoolean(p.getProperty("itemPhysic", "false"));
+        jumpCircles = Boolean.parseBoolean(p.getProperty("jumpCircles", "false"));
+        hitParticles = Boolean.parseBoolean(p.getProperty("hitParticles", "false"));
+        targetEsp = Boolean.parseBoolean(p.getProperty("targetEsp", "false"));
+        worldParticles = Boolean.parseBoolean(p.getProperty("worldParticles", "false"));
         brightness = clamp(parseInt(p.getProperty("brightness"), 16), 1, 16);
         zoomFov = clamp(parseInt(p.getProperty("zoomFov"), 30), 10, 70);
         omniSprint = Boolean.parseBoolean(p.getProperty("omniSprint", "false"));
@@ -117,6 +132,14 @@ public final class ClientModules {
         p.setProperty("chatAnimation", Boolean.toString(chatAnimation));
         p.setProperty("hotbarAnimation", Boolean.toString(hotbarAnimation));
         p.setProperty("blockOverlayOpacity", Integer.toString(blockOverlayOpacity));
+        p.setProperty("chinaHatSize", Integer.toString(chinaHatSize));
+        p.setProperty("targetEspMode", Integer.toString(targetEspMode));
+        p.setProperty("hitBubble", Boolean.toString(hitBubble));
+        p.setProperty("itemPhysic", Boolean.toString(itemPhysic));
+        p.setProperty("jumpCircles", Boolean.toString(jumpCircles));
+        p.setProperty("hitParticles", Boolean.toString(hitParticles));
+        p.setProperty("targetEsp", Boolean.toString(targetEsp));
+        p.setProperty("worldParticles", Boolean.toString(worldParticles));
         p.setProperty("brightness", Integer.toString(brightness));
         p.setProperty("zoomFov", Integer.toString(zoomFov));
         p.setProperty("omniSprint", Boolean.toString(omniSprint));
@@ -149,6 +172,12 @@ public final class ClientModules {
             case "TabAnimation" -> tabAnimation;
             case "ChatAnimation" -> chatAnimation;
             case "HotbarAnimation" -> hotbarAnimation;
+            case "HitBubble" -> hitBubble;
+            case "ItemPhysic" -> itemPhysic;
+            case "JumpCircles" -> jumpCircles;
+            case "HitParticles" -> hitParticles;
+            case "TargetESP" -> targetEsp;
+            case "WorldParticles" -> worldParticles;
             default -> false;
         };
     }
@@ -188,6 +217,12 @@ public final class ClientModules {
             case "TabAnimation" -> tabAnimation = !tabAnimation;
             case "ChatAnimation" -> chatAnimation = !chatAnimation;
             case "HotbarAnimation" -> hotbarAnimation = !hotbarAnimation;
+            case "HitBubble" -> hitBubble = !hitBubble;
+            case "ItemPhysic" -> itemPhysic = !itemPhysic;
+            case "JumpCircles" -> jumpCircles = !jumpCircles;
+            case "HitParticles" -> hitParticles = !hitParticles;
+            case "TargetESP" -> targetEsp = !targetEsp;
+            case "WorldParticles" -> worldParticles = !worldParticles;
         }
         save();
     }
@@ -227,7 +262,8 @@ public final class ClientModules {
     public static List<String> getEnabledModules() {
         List<String> enabled = new ArrayList<>();
         for (String name : new String[]{"FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
-                "Crosshair", "FreeLook", "BlockOverlay", "HitColor"})
+                "Crosshair", "FreeLook", "BlockOverlay", "HitColor",
+                "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles"})
             if (isEnabled(name)) enabled.add(name);
         return enabled;
     }
@@ -236,6 +272,17 @@ public final class ClientModules {
     public static int getZoomFov() { return zoomFov; }
     public static boolean isOmniSprint() { return omniSprint; }
     public static int getBlockOverlayOpacity() { return blockOverlayOpacity; }
+    public static int getChinaHatSize() { return chinaHatSize; }
+    public static void setChinaHatSize(int value) {
+        chinaHatSize = clamp(value, 60, 160);
+        save();
+    }
+    public static int getTargetEspMode() { return targetEspMode; }
+    public static String getTargetEspModeName() { return TARGET_ESP_MODES[targetEspMode]; }
+    public static void cycleTargetEspMode() {
+        targetEspMode = (targetEspMode + 1) % TARGET_ESP_MODES.length;
+        save();
+    }
     public static void cycleBlockOverlayOpacity() {
         blockOverlayOpacity = blockOverlayOpacity >= 126 ? 48 : blockOverlayOpacity + 26;
         save();
