@@ -1,5 +1,6 @@
 package dev.nexus.client;
 
+import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -39,14 +40,16 @@ public final class NexusWorldRender {
                             .withVertexShader("core/position_color")
                             .withFragmentShader("core/position_color")
                             .withCull(false)
+                            .withBlend(BlendFunction.TRANSLUCENT)
+                            .withDepthWrite(false)
                             .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
                             .build()
             );
 
     private static final RenderType CHINA_HAT_RENDER_TYPE =
             RenderTypeInvoker.nexus$create(
-                    "nexus_china_hat_solid",
-                    RenderSetup.builder(CHINA_HAT_PIPELINE).createRenderSetup()
+                    "nexus_china_hat_translucent",
+                    RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
             );
 
     private NexusWorldRender() {}
@@ -170,90 +173,52 @@ public final class NexusWorldRender {
 
         matrices.pushPose();
         try {
-            // Position the brim just above the player's head instead of cutting through it.
+            // Place the hat slightly above the head. Its shape is one wide,
+            // translucent cone: a central peak with straight sloping sides to the brim.
             matrices.translate(
                     playerPosition.x - cameraPosition.x,
-                    playerPosition.y + player.getBbHeight() + 0.08 - cameraPosition.y,
+                    playerPosition.y + player.getBbHeight() + 0.075 - cameraPosition.y,
                     playerPosition.z - cameraPosition.z
             );
 
             Matrix4f matrix = matrices.last().pose();
             VertexConsumer hat = consumers.getBuffer(CHINA_HAT_RENDER_TYPE);
 
-            // One continuous, shallow conical silhouette: no separate tall spike
-            // sitting on a flat disk. The ring profile rounds the crown into the brim.
-            final float[] radii = {0.055F, 0.20F, 0.43F, 0.66F, 0.86F};
-            final float[] heights = {0.305F, 0.275F, 0.205F, 0.105F, 0.005F};
+            final float brimRadius = 1.18F;
+            final float brimY = 0.015F;
+            final float peakY = 0.51F;
 
-            int themeStart = forceOpaque(ClientModules.getThemeStartColor());
-            int themeEnd = forceOpaque(ClientModules.getThemeEndColor());
-            int darkStart = shade(themeStart, 0.56F);
-            int darkEnd = shade(themeEnd, 0.56F);
+            // Jade-green translucent surface, like the supplied reference.
+            // Alpha is intentionally below opaque so the player's head remains visible through it.
+            final int peakColor = 0x985FE0A5;
+            final int edgeColor = 0x9413A876;
+            final int rimColor = 0xA014805F;
 
-            // Top surface: concentric rings are joined into smooth, solid quads.
-            for (int ring = 0; ring < radii.length - 1; ring++) {
-                float innerRadius = radii[ring];
-                float outerRadius = radii[ring + 1];
-                float innerY = heights[ring];
-                float outerY = heights[ring + 1];
+            // One continuous cone surface. Each quad is a triangle (last vertex
+            // repeats the peak) so the outline stays perfectly circular and smooth.
+            for (int i = 0; i < SEGMENTS; i++) {
+                float a0 = angle(i);
+                float a1 = angle(i + 1);
+                float x0 = (float)Math.cos(a0);
+                float z0 = (float)Math.sin(a0);
+                float x1 = (float)Math.cos(a1);
+                float z1 = (float)Math.sin(a1);
 
-                for (int i = 0; i < SEGMENTS; i++) {
-                    float a0 = angle(i);
-                    float a1 = angle(i + 1);
-                    float x0 = (float)Math.cos(a0);
-                    float z0 = (float)Math.sin(a0);
-                    float x1 = (float)Math.cos(a1);
-                    float z1 = (float)Math.sin(a1);
+                float t0 = i / (float)SEGMENTS;
+                float t1 = (i + 1) / (float)SEGMENTS;
+                int c0 = blend(peakColor, edgeColor, t0);
+                int c1 = blend(peakColor, edgeColor, t1);
 
-                    float angle0 = i / (float)SEGMENTS;
-                    float angle1 = (i + 1) / (float)SEGMENTS;
-                    float bandTint = ring / (float)(radii.length - 1);
-                    int c00 = blend(themeStart, themeEnd, 0.18F + angle0 * 0.34F + bandTint * 0.22F);
-                    int c01 = blend(themeStart, themeEnd, 0.18F + angle1 * 0.34F + bandTint * 0.22F);
-                    int c10 = blend(c00, darkStart, 0.10F + bandTint * 0.14F);
-                    int c11 = blend(c01, darkEnd, 0.10F + bandTint * 0.14F);
-
-                    addQuad(hat, matrix,
-                            x0 * innerRadius, innerY, z0 * innerRadius, c00,
-                            x0 * outerRadius, outerY, z0 * outerRadius, c10,
-                            x1 * outerRadius, outerY, z1 * outerRadius, c11,
-                            x1 * innerRadius, innerY, z1 * innerRadius, c01);
-                }
+                addQuad(hat, matrix,
+                        0.0F, peakY, 0.0F, peakColor,
+                        x0 * brimRadius, brimY, z0 * brimRadius, c0,
+                        x1 * brimRadius, brimY, z1 * brimRadius, c1,
+                        0.0F, peakY, 0.0F, peakColor);
             }
 
-            // Dark underside closes the brim so it does not look paper-thin from below.
-            final float undersideDrop = 0.026F;
-            for (int ring = 2; ring < radii.length - 1; ring++) {
-                float innerRadius = radii[ring];
-                float outerRadius = radii[ring + 1];
-                float innerY = heights[ring] - undersideDrop;
-                float outerY = heights[ring + 1] - undersideDrop;
-
-                for (int i = 0; i < SEGMENTS; i++) {
-                    float a0 = angle(i);
-                    float a1 = angle(i + 1);
-                    float x0 = (float)Math.cos(a0);
-                    float z0 = (float)Math.sin(a0);
-                    float x1 = (float)Math.cos(a1);
-                    float z1 = (float)Math.sin(a1);
-
-                    int c0 = blend(darkStart, darkEnd, i / (float)SEGMENTS);
-                    int c1 = blend(darkStart, darkEnd, (i + 1) / (float)SEGMENTS);
-
-                    addQuad(hat, matrix,
-                            x0 * innerRadius, innerY, z0 * innerRadius, c0,
-                            x1 * innerRadius, innerY, z1 * innerRadius, c1,
-                            x1 * outerRadius, outerY, z1 * outerRadius, c1,
-                            x0 * outerRadius, outerY, z0 * outerRadius, c0);
-                }
-            }
-
-            // Rounded, slightly thicker outside edge.
-            final float edgeRadius = radii[radii.length - 1];
-            final float edgeY = heights[heights.length - 1];
-            final float edgeThickness = 0.035F;
-            int edgeColor = shade(themeEnd, 0.48F);
-
+            // Fine, dark-green rolled edge: only a narrow rim, not a second flat disk.
+            final float rimInnerRadius = brimRadius - 0.035F;
+            final float rimBottomY = brimY - 0.028F;
             for (int i = 0; i < SEGMENTS; i++) {
                 float a0 = angle(i);
                 float a1 = angle(i + 1);
@@ -263,10 +228,10 @@ public final class NexusWorldRender {
                 float z1 = (float)Math.sin(a1);
 
                 addQuad(hat, matrix,
-                        x0 * edgeRadius, edgeY, z0 * edgeRadius, edgeColor,
-                        x1 * edgeRadius, edgeY, z1 * edgeRadius, edgeColor,
-                        x1 * edgeRadius, edgeY - edgeThickness, z1 * edgeRadius, edgeColor,
-                        x0 * edgeRadius, edgeY - edgeThickness, z0 * edgeRadius, edgeColor);
+                        x0 * rimInnerRadius, brimY, z0 * rimInnerRadius, rimColor,
+                        x0 * brimRadius, brimY, z0 * brimRadius, rimColor,
+                        x1 * brimRadius, rimBottomY, z1 * brimRadius, rimColor,
+                        x1 * rimInnerRadius, rimBottomY, z1 * rimInnerRadius, rimColor);
             }
         } finally {
             matrices.popPose();
