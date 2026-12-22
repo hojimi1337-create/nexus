@@ -1,28 +1,29 @@
 # NEXUS Client
 
-Client-side visual and quality-of-life mod for **Minecraft Java 1.21.11 + Fabric**.
+Client-side Minecraft mod for Minecraft Java 1.21.11 + Fabric.
 
-## Download the working mod
+## Milestone 0.1.0
 
-Open the repository's **Actions** tab, choose the latest successful **Build NEXUS** run, then download the `nexus-client-<commit>` artifact. The archive contains the remapped mod JAR and SHA-256 checksum. Install the JAR in the `mods` folder of a Fabric 1.21.11 profile. Fabric API is required too.
+This is the first real Gradle/Fabric project in the repository root.
 
-## Source
+- Right Shift opens and closes the NEXUS Click GUI.
+- Escape closes the GUI.
+- The window is centered on first open and can be dragged by its header.
+- Dark graphite interface with violet accents and working category navigation.
+- The screen does not pause single-player.
 
-The complete Gradle project is currently packaged in [nexus-client-source-0.3.0.zip](./nexus-client-source-0.3.0.zip). GitHub Actions extracts that bundle and builds it automatically. The archive contains the Java sources, Gradle configuration, build script, translations and the source README.
+This is the UI foundation, not a finished client. Gameplay modules, HUD overlays, sound effects, profiles and the 3D player preview are not claimed as implemented yet. They will be added in separate tested milestones.
 
-## Click GUI and implemented features
+## Build
 
-The Right Shift key opens and closes the six-column NEXUS menu. Escape closes it. Current implemented client-side features are AutoSprint, hold-to-zoom, FullBright, FPS, coordinates, Keystrokes, direction HUD, click sounds and seven accent themes.
+Requirements: Java 21.
 
-Some displayed module entries are layout placeholders and are explicitly marked as not implemented. The Combat column is reserved and contains no automated attack feature.
+Windows: run `./build.ps1` in PowerShell, or run `gradle clean build` if Gradle is on PATH.
 
-## Build locally on Windows
+The remapped JAR is written to `build/libs/nexus-client-0.1.0.jar`. Install it in the `mods` folder of a Fabric 1.21.11 profile. Fabric API is required.
 
-Download the source bundle, extract it, then run `.uild.ps1` from the extracted project root. Requirements: Java 21, Gradle 9.9.4 (or use the included script with your local Gradle installation), Minecraft 1.21.11 mappings and Fabric API.
+## GitHub Actions
 
-## Project integrity
+Every push to main builds the remapped JAR and uploads it as an artifact. Pushing a version tag such as `v0.1.0` also creates a GitHub Release.
 
-- The mod performs no background network requests.
-- It does not collect account credentials or authentication tokens.
-- Normal GitHub Actions builds use read-only repository permissions; release publication is restricted to version tags.
-- NEXUS is an independent community project and is not affiliated with Mojang or Microsoft.
+NEXUS is an independent community project and is not affiliated with Mojang or Microsoft.

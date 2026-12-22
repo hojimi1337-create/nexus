@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "nexusclient",
+  "version": "${version}",
+  "name": "NEXUS Client",
+  "description": "A client-side Minecraft Fabric GUI foundation.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.nexus.client.NexusClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
