@@ -1,15 +1,23 @@
 package dev.nexus.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 
 public final class ClientModules {
     private static boolean fullBright;
@@ -17,46 +25,95 @@ public final class ClientModules {
     private static boolean autoSprint;
     private static boolean fpsHud;
     private static boolean coordinatesHud;
+    private static boolean arrayListHud = true;
+
+    private static int brightness = 16;
+    private static int zoomFov = 30;
+    private static boolean omniSprint;
+    private static boolean fpsHudRight;
+    private static boolean coordinatesHudRight;
+
     private static double savedGamma = 1.0;
     private static int savedFov = 70;
     private static boolean zoomApplied;
+
+    private static final String[] MODULE_NAMES = {
+            "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList"
+    };
+    private static final Map<String, Integer> BINDS = new HashMap<>();
+    private static final Set<Integer> HELD_BINDS = new HashSet<>();
     private static final Path CONFIG_FILE = FabricLoader.getInstance()
             .getConfigDir().resolve("nexus-client.properties");
+
+    static {
+        for (String name : MODULE_NAMES) BINDS.put(name, 0);
+    }
 
     private ClientModules() {}
 
     public static void load(Minecraft client) {
-        Properties properties = new Properties();
+        Properties p = new Properties();
         if (Files.exists(CONFIG_FILE)) {
             try (InputStream input = Files.newInputStream(CONFIG_FILE)) {
-                properties.load(input);
+                p.load(input);
             } catch (IOException ignored) {
-                // Keep safe defaults if the config cannot be read.
+                // Keep defaults if the file cannot be read.
             }
         }
 
-        fullBright = Boolean.parseBoolean(properties.getProperty("fullBright", "false"));
-        zoom = Boolean.parseBoolean(properties.getProperty("zoom", "false"));
-        autoSprint = Boolean.parseBoolean(properties.getProperty("autoSprint", "false"));
-        fpsHud = Boolean.parseBoolean(properties.getProperty("fpsHud", "false"));
-        coordinatesHud = Boolean.parseBoolean(properties.getProperty("coordinatesHud", "false"));
+        fullBright = Boolean.parseBoolean(p.getProperty("fullBright", "false"));
+        zoom = Boolean.parseBoolean(p.getProperty("zoom", "false"));
+        autoSprint = Boolean.parseBoolean(p.getProperty("autoSprint", "false"));
+        fpsHud = Boolean.parseBoolean(p.getProperty("fpsHud", "false"));
+        coordinatesHud = Boolean.parseBoolean(p.getProperty("coordinatesHud", "false"));
+        arrayListHud = Boolean.parseBoolean(p.getProperty("arrayListHud", "true"));
+        brightness = clamp(parseInt(p.getProperty("brightness"), 16), 1, 16);
+        zoomFov = clamp(parseInt(p.getProperty("zoomFov"), 30), 10, 70);
+        omniSprint = Boolean.parseBoolean(p.getProperty("omniSprint", "false"));
+        fpsHudRight = Boolean.parseBoolean(p.getProperty("fpsHudRight", "false"));
+        coordinatesHudRight = Boolean.parseBoolean(p.getProperty("coordinatesHudRight", "false"));
+
+        for (String name : MODULE_NAMES) {
+            BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
+        }
 
         if (fullBright) savedGamma = client.options.gamma().get();
         if (zoom) savedFov = client.options.fov().get();
     }
 
+    private static int parseInt(String value, int fallback) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
     private static void save() {
-        Properties properties = new Properties();
-        properties.setProperty("fullBright", Boolean.toString(fullBright));
-        properties.setProperty("zoom", Boolean.toString(zoom));
-        properties.setProperty("autoSprint", Boolean.toString(autoSprint));
-        properties.setProperty("fpsHud", Boolean.toString(fpsHud));
-        properties.setProperty("coordinatesHud", Boolean.toString(coordinatesHud));
+        Properties p = new Properties();
+        p.setProperty("fullBright", Boolean.toString(fullBright));
+        p.setProperty("zoom", Boolean.toString(zoom));
+        p.setProperty("autoSprint", Boolean.toString(autoSprint));
+        p.setProperty("fpsHud", Boolean.toString(fpsHud));
+        p.setProperty("coordinatesHud", Boolean.toString(coordinatesHud));
+        p.setProperty("arrayListHud", Boolean.toString(arrayListHud));
+        p.setProperty("brightness", Integer.toString(brightness));
+        p.setProperty("zoomFov", Integer.toString(zoomFov));
+        p.setProperty("omniSprint", Boolean.toString(omniSprint));
+        p.setProperty("fpsHudRight", Boolean.toString(fpsHudRight));
+        p.setProperty("coordinatesHudRight", Boolean.toString(coordinatesHudRight));
+        for (String name : MODULE_NAMES) {
+            p.setProperty("bind." + name, Integer.toString(getBind(name)));
+        }
 
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
             try (OutputStream output = Files.newOutputStream(CONFIG_FILE)) {
-                properties.store(output, "NEXUS Client settings");
+                p.store(output, "NEXUS Client settings");
             }
         } catch (IOException ignored) {
             // A settings write failure should not interrupt the game.
@@ -70,6 +127,7 @@ public final class ClientModules {
             case "AutoSprint" -> autoSprint;
             case "FPS" -> fpsHud;
             case "Coordinates" -> coordinatesHud;
+            case "ArrayList" -> arrayListHud;
             default -> false;
         };
     }
@@ -80,41 +138,157 @@ public final class ClientModules {
                 if (!fullBright) {
                     savedGamma = client.options.gamma().get();
                     fullBright = true;
-                    client.options.gamma().set(16.0);
+                    client.options.gamma().set(brightness);
                 } else {
                     fullBright = false;
                     client.options.gamma().set(savedGamma);
                 }
             }
-            case "Zoom" -> zoom = !zoom;
+            case "Zoom" -> {
+                zoom = !zoom;
+                if (zoom && client.player != null) {
+                    savedFov = client.options.fov().get();
+                    zoomApplied = true;
+                    client.options.fov().set(zoomFov);
+                } else if (!zoom && zoomApplied) {
+                    restoreFov(client);
+                }
+            }
             case "AutoSprint" -> autoSprint = !autoSprint;
             case "FPS" -> fpsHud = !fpsHud;
             case "Coordinates" -> coordinatesHud = !coordinatesHud;
+            case "ArrayList" -> arrayListHud = !arrayListHud;
         }
         save();
     }
 
+    public static int getBind(String name) {
+        return BINDS.getOrDefault(name, 0);
+    }
+
+    public static String getBindName(String name) {
+        int key = getBind(name);
+        if (key == 0) return "NONE";
+        String keyName = GLFW.glfwGetKeyName(key, 0);
+        if (keyName != null && !keyName.isBlank()) return keyName.toUpperCase();
+        return switch (key) {
+            case GLFW.GLFW_KEY_SPACE -> "SPACE";
+            case GLFW.GLFW_KEY_LEFT_SHIFT -> "L-SHIFT";
+            case GLFW.GLFW_KEY_RIGHT_SHIFT -> "R-SHIFT";
+            case GLFW.GLFW_KEY_LEFT_CONTROL -> "L-CTRL";
+            case GLFW.GLFW_KEY_RIGHT_CONTROL -> "R-CTRL";
+            case GLFW.GLFW_KEY_LEFT_ALT -> "L-ALT";
+            case GLFW.GLFW_KEY_RIGHT_ALT -> "R-ALT";
+            case GLFW.GLFW_KEY_F1 -> "F1";
+            case GLFW.GLFW_KEY_F2 -> "F2";
+            case GLFW.GLFW_KEY_F3 -> "F3";
+            case GLFW.GLFW_KEY_F4 -> "F4";
+            case GLFW.GLFW_KEY_F5 -> "F5";
+            case GLFW.GLFW_KEY_F6 -> "F6";
+            case GLFW.GLFW_KEY_F7 -> "F7";
+            case GLFW.GLFW_KEY_F8 -> "F8";
+            case GLFW.GLFW_KEY_F9 -> "F9";
+            case GLFW.GLFW_KEY_F10 -> "F10";
+            case GLFW.GLFW_KEY_F11 -> "F11";
+            case GLFW.GLFW_KEY_F12 -> "F12";
+            default -> "KEY " + key;
+        };
+    }
+
+    public static void setBind(String name, int key) {
+        if (!BINDS.containsKey(name)) return;
+        int safeKey = key == GLFW.GLFW_KEY_RIGHT_SHIFT ? 0 : Math.max(0, key);
+        for (String other : MODULE_NAMES) {
+            if (!other.equals(name) && getBind(other) == safeKey && safeKey != 0) {
+                BINDS.put(other, 0);
+            }
+        }
+        BINDS.put(name, safeKey);
+        HELD_BINDS.remove(safeKey);
+        save();
+    }
+
+    public static List<String> getEnabledModules() {
+        List<String> enabled = new ArrayList<>();
+        for (String name : new String[]{"FullBright", "Zoom", "AutoSprint"}) {
+            if (isEnabled(name)) enabled.add(name);
+        }
+        return enabled;
+    }
+
+    public static int getBrightness() { return brightness; }
+    public static int getZoomFov() { return zoomFov; }
+    public static boolean isOmniSprint() { return omniSprint; }
+    public static boolean isHudRight(String module) {
+        return module.equals("FPS") ? fpsHudRight : coordinatesHudRight;
+    }
+
+    public static void setBrightness(int value, Minecraft client) {
+        brightness = clamp(value, 1, 16);
+        if (fullBright) client.options.gamma().set(brightness);
+        save();
+    }
+
+    public static void setZoomFov(int value, Minecraft client) {
+        zoomFov = clamp(value, 10, 70);
+        if (zoom && zoomApplied) client.options.fov().set(zoomFov);
+        save();
+    }
+
+    public static void toggleSprintMode() {
+        omniSprint = !omniSprint;
+        save();
+    }
+
+    public static void toggleHudSide(String module) {
+        if (module.equals("FPS")) fpsHudRight = !fpsHudRight;
+        if (module.equals("Coordinates")) coordinatesHudRight = !coordinatesHudRight;
+        save();
+    }
+
+    private static void handleBinds(Minecraft client) {
+        for (String name : MODULE_NAMES) {
+            int key = getBind(name);
+            if (key == 0) continue;
+            boolean down = InputConstants.isKeyDown(client.getWindow(), key);
+            boolean wasDown = HELD_BINDS.contains(key);
+            if (down && !wasDown) {
+                HELD_BINDS.add(key);
+                if (client.screen == null && client.player != null) toggle(name, client);
+            } else if (!down) {
+                HELD_BINDS.remove(key);
+            }
+        }
+    }
+
     public static void tick(Minecraft client) {
+        handleBinds(client);
+
         if (client.player == null) {
             if (zoomApplied) restoreFov(client);
             return;
         }
 
-        if (fullBright && client.options.gamma().get() != 16.0) {
-            client.options.gamma().set(16.0);
+        if (fullBright && client.options.gamma().get() != brightness) {
+            client.options.gamma().set(brightness);
         }
 
         if (zoom && !zoomApplied) {
             savedFov = client.options.fov().get();
             zoomApplied = true;
-            client.options.fov().set(30);
+            client.options.fov().set(zoomFov);
+        } else if (zoom && zoomApplied && client.options.fov().get() != zoomFov) {
+            client.options.fov().set(zoomFov);
         } else if (!zoom && zoomApplied) {
             restoreFov(client);
         }
 
         LocalPlayer player = client.player;
+        boolean moving = omniSprint
+                ? (player.zza != 0.0F || player.xxa != 0.0F)
+                : player.zza > 0.0F;
         if (autoSprint && player.isAlive() && player.getFoodData().getFoodLevel() > 6
-                && player.zza > 0.0F && !player.isCrouching()) {
+                && moving && !player.isCrouching()) {
             player.setSprinting(true);
         }
     }
