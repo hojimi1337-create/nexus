@@ -11,13 +11,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GameRenderer.class)
 public abstract class AspectRatioMixin {
-    @Inject(method = "getProjectionMatrix(F)Lorg/joml/Matrix4f;", at = @At("RETURN"))
+    @Inject(method = "getProjectionMatrix(F)Lorg/joml/Matrix4f;", at = @At("RETURN"), cancellable = true)
     private void nexus$applyAspectRatio(float fov, CallbackInfoReturnable<Matrix4f> cir) {
         if (!ClientModules.isEnabled("AspectRatio")) return;
         Minecraft client = Minecraft.getInstance();
+        int windowWidth = client.getWindow().getWidth();
         int height = client.getWindow().getHeight();
-        if (height <= 0) return;
-        float currentAspect = client.getWindow().getWidth() / (float)height;
+        if (windowWidth <= 0 || height <= 0) return;
+        float currentAspect = windowWidth / (float)height;
         float targetAspect = (float)ClientModules.getAspectRatio();
         if (targetAspect <= 0.0F) return;
         Matrix4f adjusted = new Matrix4f(cir.getReturnValue());

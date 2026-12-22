@@ -9,6 +9,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public final class NexusScreen extends Screen {
     private static final String[] COLUMNS = {
             "Movement", "Player", "Render", "Misc", "Theme"
@@ -17,7 +20,7 @@ public final class NexusScreen extends Screen {
     private static final String[][] MODULES = {
             {"AutoSprint"},
             {"FullBright", "Zoom", "FreeLook"},
-            {"ChinaHat", "AspectRatio", "Crosshair"},
+            {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList"},
             {},
             {}
     };
@@ -45,6 +48,10 @@ public final class NexusScreen extends Screen {
     private String selectedModule;
     private String bindingModule;
 
+    private float openProgress;
+    private long lastFrameNanos = System.nanoTime();
+    private final Map<String, Float> hoverProgress = new HashMap<>();
+
     public NexusScreen() {
         super(Component.literal("NEXUS Client"));
     }
@@ -69,12 +76,25 @@ public final class NexusScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         updateLayout();
 
-        // Leave the world visible behind the compact multi-column menu.
-        g.fill(0, 0, width, height, 0x50000000);
+        long now = System.nanoTime();
+        float frameTime = Math.min(0.05F,
+                Math.max(0.0F, (now - lastFrameNanos) / 1_000_000_000.0F));
+        lastFrameNanos = now;
+        openProgress = Math.min(1.0F, openProgress + frameTime * 7.0F);
+        float eased = 1.0F - (float)Math.pow(1.0F - openProgress, 3.0F);
+
+        g.pose().pushPose();
+        g.pose().translate(0.0, (1.0F - eased) * 7.0F, 0.0);
+        g.fill(0, 0, width, height, withAlpha(0x50000000, (int)(0x50 * eased)));
         renderTopBar(g);
 
         for (int i = 0; i < COLUMNS.length; i++) {
-            renderColumn(g, i, columnX(i), panelY, columnWidth, panelHeight);
+            g.pose().pushPose();
+            float stagger = (1.0F - eased) * (18.0F - i * 1.6F);
+            g.pose().translate(0.0, stagger, 0.0);
+            renderColumn(g, i, columnX(i), panelY, columnWidth, panelHeight,
+                    mouseX, mouseY, frameTime);
+            g.pose().popPose();
         }
 
         if (bindingModule != null) {
@@ -86,6 +106,7 @@ public final class NexusScreen extends Screen {
             g.fill(x, y, x + 3, y + 25, ClientModules.getThemeEndColor());
             g.drawString(font, prompt, x + 11, y + 9, 0xFFF2F0F6, false);
         }
+        g.pose().popPose();
     }
 
     private void renderTopBar(GuiGraphics g) {
@@ -117,7 +138,8 @@ public final class NexusScreen extends Screen {
                 active ? 0xFFF0EDF5 : 0xFFAAA8B1);
     }
 
-    private void renderColumn(GuiGraphics g, int index, int x, int y, int w, int h) {
+    private void renderColumn(GuiGraphics g, int index, int x, int y, int w, int h,
+                              int mouseX, int mouseY, float frameTime) {
         int accent = ClientModules.getThemeEndColor();
 
         g.fill(x, y, x + w, y + h, 0xE5111216);
@@ -134,12 +156,12 @@ public final class NexusScreen extends Screen {
 
         if (index == 4) {
             renderThemes(g, x, y, w, h);
-        } else if (index == 4) {
+        } else if (index == 3) {
             renderBindList(g, x, y, w, h);
         } else if (selectedModule != null && selectedColumn() == index) {
             renderModuleSettings(g, index, x, y, w, h);
         } else {
-            renderModuleList(g, index, x, y, w, h);
+            renderModuleList(g, index, x, y, w, h, mouseX, mouseY, frameTime);
         }
     }
 
@@ -152,30 +174,40 @@ public final class NexusScreen extends Screen {
         return -1;
     }
 
-    private void renderModuleList(GuiGraphics g, int index, int x, int y, int w, int h) {
+    private void renderModuleList(GuiGraphics g, int index, int x, int y, int w, int h,
+                                  int mouseX, int mouseY, float frameTime) {
         String[] modules = MODULES[index];
         int rowY = y + 46;
 
         for (String module : modules) {
             if (rowY + 28 > y + h - 10) break;
-            drawModuleRow(g, x + 7, rowY, w - 14, module);
+            float target = inside(mouseX, mouseY, x + 7, rowY, x + w - 7, rowY + 28)
+                    ? 1.0F : 0.0F;
+            float current = hoverProgress.getOrDefault(module, 0.0F);
+            current += (target - current) * Math.min(1.0F, frameTime * 16.0F);
+            hoverProgress.put(module, current);
+            drawModuleRow(g, x + 7, rowY, w - 14, module, current);
             rowY += 34;
         }
 
         if (modules.length == 0) {
-            String note = index == 0
-                    ? "Combat modules are not available yet."
-                    : "No modules in this section yet.";
             drawCentered(g, "IN DEVELOPMENT", x + 5, y + 82, w - 10, 0xFF8C8993);
-            drawCentered(g, note, x + 10, y + 101, w - 20, 0xFF6D6B74);
+            drawCentered(g, "No modules in this section yet.",
+                    x + 10, y + 101, w - 20, 0xFF6D6B74);
         }
     }
 
-    private void drawModuleRow(GuiGraphics g, int x, int y, int w, String module) {
+    private void drawModuleRow(GuiGraphics g, int x, int y, int w, String module, float hover) {
         boolean enabled = ClientModules.isEnabled(module);
         int accent = ClientModules.getThemeEndColor();
 
         g.fill(x, y, x + w, y + 28, enabled ? 0xE02B2A31 : 0xD91B1C21);
+        if (hover > 0.001F) {
+            g.fill(x, y, x + w, y + 28,
+                    withAlpha(ClientModules.getThemeEndColor(), (int)(42.0F * hover)));
+            g.fill(x, y + 26, x + w, y + 28,
+                    withAlpha(ClientModules.getThemeStartColor(), (int)(105.0F * hover)));
+        }
         if (enabled) g.fill(x, y, x + 2, y + 28, accent);
 
         String name = trimToWidth(module, w - 48);
@@ -441,7 +473,7 @@ public final class NexusScreen extends Screen {
         // Top shortcuts.
         if (click.button() == 0 && my >= 7 && my <= 34) {
             if (mx >= 120 && mx <= 212) {
-                activeColumn = 4;
+                activeColumn = 3;
                 selectedModule = null;
                 return true;
             }
@@ -514,19 +546,19 @@ public final class NexusScreen extends Screen {
                 return true;
             }
 
-            if (i == 4 && click.button() == 0) {
+            if (i == 3 && click.button() == 0) {
                 int rowY = panelY + 86;
                 for (String module : BIND_MODULES) {
                     if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 36)) {
                         bindingModule = module;
                         return true;
                     }
-                    rowY += 42;
+                    rowY += 40;
                 }
                 return true;
             }
 
-            if (i != 4 && i != 5) {
+            if (i != 3 && i != 4) {
                 String[] modules = MODULES[i];
                 int rowY = panelY + 46;
                 for (String module : modules) {
@@ -582,6 +614,11 @@ public final class NexusScreen extends Screen {
 
     private static boolean inside(double x, double y, int left, int top, int right, int bottom) {
         return x >= left && x <= right && y >= top && y <= bottom;
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        int safeAlpha = Math.max(0, Math.min(255, alpha));
+        return (safeAlpha << 24) | (color & 0x00FFFFFF);
     }
 
     private static double clampDouble(double value, double min, double max) {

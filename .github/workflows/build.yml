@@ -31,6 +31,7 @@ jobs:
           test -n "$JAR"
           jar tf "$JAR" | grep -qx 'nexusclient.mixins.json'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/LightTextureMixin.class'
+          jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/AspectRatioMixin.class'
           javap -v -classpath "$JAR" dev.nexus.client.mixin.LightTextureMixin > build/libs/LightTextureMixin.txt
           grep -q 'method_3313(F)V' build/libs/LightTextureMixin.txt
           sha256sum "$JAR" > build/libs/SHA256SUMS.txt
