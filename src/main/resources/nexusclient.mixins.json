@@ -15,7 +15,8 @@
     "TabAnimationMixin",
     "ChatAnimationMixin",
     "HitColorMixin",
-    "ItemPhysicMixin"
+    "ItemPhysicMixin",
+    "NexusTitleScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
