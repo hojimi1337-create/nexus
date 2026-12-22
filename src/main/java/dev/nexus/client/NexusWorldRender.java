@@ -54,6 +54,10 @@ public final class NexusWorldRender {
 
     private NexusWorldRender() {}
 
+    static RenderType getSharedVisualRenderType() {
+        return CHINA_HAT_RENDER_TYPE;
+    }
+
     public static void register() {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
             renderChinaHat(context);

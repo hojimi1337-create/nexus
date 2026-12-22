@@ -457,8 +457,13 @@ public final class NexusScreen extends Screen {
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "TAKEOFF EFFECT", true);
             }
             case "WorldParticles" -> {
-                g.drawString(font, "Ambient particles around the player", x + 8, y + 13, 0xFFE7E3EB, false);
-                drawPill(g, x + 8, y + 47, right - x - 16, 25, "LOW DENSITY", true);
+                g.drawString(font, "Particle limit", x + 8, y + 12, 0xFFE7E3EB, false);
+                drawRightText(g, Integer.toString(ClientModules.getParticleLimit()),
+                        right - 8, y + 12, ClientModules.getThemeStartColor());
+                drawSlider(g, x + 10, y + 61, right - 10, y + 66,
+                        (ClientModules.getParticleLimit() - 80) / 720.0);
+                g.drawString(font, "80", x + 9, y + 76, 0xFF77747F, false);
+                drawRightText(g, "800", right - 12, y + 76, 0xFF77747F);
             }
             case "ItemPhysic" -> {
                 g.drawString(font, "Dropped item visual rotation", x + 8, y + 13, 0xFFE7E3EB, false);
@@ -626,6 +631,10 @@ public final class NexusScreen extends Screen {
                     case "ChinaHat" -> {
                         double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
                         ClientModules.setChinaHatSize((int)Math.round(60.0 + progress * 100.0));
+                    }
+                    case "WorldParticles" -> {
+                        double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
+                        ClientModules.setParticleLimit((int)Math.round(80.0 + progress * 720.0));
                     }
                 }
                 return true;

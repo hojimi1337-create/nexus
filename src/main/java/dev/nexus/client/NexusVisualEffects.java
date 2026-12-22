@@ -1,22 +1,14 @@
 package dev.nexus.client;
 
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import dev.nexus.client.mixin.RenderPipelinesInvoker;
-import dev.nexus.client.mixin.RenderTypeInvoker;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -29,31 +21,13 @@ import java.util.Random;
 
 public final class NexusVisualEffects {
     private static final int SEGMENTS = 48;
-    private static final int MAX_PARTICLES = 84;
-    private static final int MAX_AMBIENT_PARTICLES = 32;
+    private static final int HARD_MAX_PARTICLES = 800;
     private static final Random RANDOM = new Random();
 
-    private static final RenderPipeline EFFECT_PIPELINE =
-            RenderPipelinesInvoker.nexus$register(
-                    RenderPipeline.builder()
-                            .withLocation(Identifier.fromNamespaceAndPath(
-                                    NexusClient.MOD_ID, "pipeline/visual_effects"))
-                            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
-                            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
-                            .withVertexShader("core/position_color")
-                            .withFragmentShader("core/position_color")
-                            .withCull(false)
-                            .withBlend(BlendFunction.TRANSLUCENT)
-                            .withDepthWrite(false)
-                            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                            .build()
-            );
-
-    private static final RenderType EFFECT_RENDER_TYPE =
-            RenderTypeInvoker.nexus$create(
-                    "nexus_visual_effects",
-                    RenderSetup.builder(EFFECT_PIPELINE).sortOnUpload().createRenderSetup()
-            );
+    // Reuse the same sorted translucent render type as ChinaHat.
+    // This avoids duplicate custom pipeline registration and keeps all visual overlays
+    // in one predictable world-render batch.
+    private static final RenderType EFFECT_RENDER_TYPE = NexusWorldRender.getSharedVisualRenderType();
 
     private static final List<EffectParticle> PARTICLES = new ArrayList<>();
     private static final List<JumpRing> JUMP_RINGS = new ArrayList<>();
@@ -91,9 +65,11 @@ public final class NexusVisualEffects {
         }
 
         if (ClientModules.isEnabled("WorldParticles")
-                && tick != lastWorldSpawnTick && tick % 5L == 0L) {
+                && tick != lastWorldSpawnTick && tick % 3L == 0L) {
             lastWorldSpawnTick = tick;
-            for (int i = 0; i < 2 && countAmbient() < MAX_AMBIENT_PARTICLES; i++) {
+            int ambientLimit = Math.min(600, Math.max(24, ClientModules.getParticleLimit() * 3 / 4));
+            int spawnPerPulse = Math.max(2, Math.min(8, ClientModules.getParticleLimit() / 100));
+            for (int i = 0; i < spawnPerPulse && countAmbient() < ambientLimit; i++) {
                 double x = player.getX() + (RANDOM.nextDouble() - 0.5) * 14.0;
                 double y = player.getY() + 0.8 + RANDOM.nextDouble() * 4.5;
                 double z = player.getZ() + (RANDOM.nextDouble() - 0.5) * 14.0;
@@ -129,7 +105,8 @@ public final class NexusVisualEffects {
         Vec3 pos = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
 
         if (ClientModules.isEnabled("HitBubble")) {
-            for (int i = 0; i < 5; i++) {
+            int bubbleCount = Math.max(5, Math.min(24, ClientModules.getParticleLimit() / 48));
+            for (int i = 0; i < bubbleCount; i++) {
                 double a = Math.PI * 2.0 * i / 5.0;
                 addParticle(pos.x + Math.cos(a) * 0.18,
                         pos.y + RANDOM.nextDouble() * 0.26,
@@ -142,7 +119,8 @@ public final class NexusVisualEffects {
         }
 
         if (ClientModules.isEnabled("HitParticles")) {
-            for (int i = 0; i < 12; i++) {
+            int hitCount = Math.max(12, Math.min(48, ClientModules.getParticleLimit() / 18));
+            for (int i = 0; i < hitCount; i++) {
                 double a = RANDOM.nextDouble() * Math.PI * 2.0;
                 double speed = 0.015 + RANDOM.nextDouble() * 0.027;
                 addParticle(pos.x, pos.y, pos.z,
@@ -167,7 +145,8 @@ public final class NexusVisualEffects {
                                     double vx, double vy, double vz,
                                     float size, int color, boolean bubble,
                                     boolean ambient, long life) {
-        if (PARTICLES.size() >= MAX_PARTICLES) {
+        int particleLimit = Math.min(HARD_MAX_PARTICLES, Math.max(80, ClientModules.getParticleLimit()));
+        if (PARTICLES.size() >= particleLimit) {
             int remove = -1;
             for (int i = 0; i < PARTICLES.size(); i++) {
                 if (PARTICLES.get(i).ambient) { remove = i; break; }
