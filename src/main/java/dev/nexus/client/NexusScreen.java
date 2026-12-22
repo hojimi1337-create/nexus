@@ -10,247 +10,454 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 public final class NexusScreen extends Screen {
-    private static final int PANEL_WIDTH = 560;
-    private static final int PANEL_HEIGHT = 330;
-    private static final String[] CATEGORIES = {"Visuals", "HUD", "Movement", "Render", "Settings"};
+    private static final String[] COLUMNS = {
+            "Combat", "Movement", "Player", "Render", "Misc", "Theme"
+    };
+
     private static final String[][] MODULES = {
+            {},
+            {"AutoSprint"},
             {"FullBright", "Zoom"},
             {"FPS", "Coordinates", "ArrayList"},
-            {"AutoSprint"},
             {},
             {}
     };
 
-    private int panelX, panelY, selectedCategory;
-    private boolean positioned, dragging;
-    private double dragOffsetX, dragOffsetY;
+    private static final String[] BIND_MODULES = {
+            "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList"
+    };
+
+    private static final String[] THEMES = {
+            "Slight Ocean View", "Mojito", "Rose Water", "Amannisar",
+            "Ultra Violet", "Quepal", "Intergalactic"
+    };
+
+    private static final int COLUMN_GAP = 12;
+    private static final int TARGET_COLUMN_WIDTH = 180;
+    private static final int PANEL_HEIGHT = 500;
+
+    private int panelY;
+    private int marginX;
+    private int columnWidth;
+    private int panelHeight;
+    private int activeColumn = 2;
+
     private String selectedModule;
     private String bindingModule;
 
-    public NexusScreen() { super(Component.literal("NEXUS Client")); }
+    public NexusScreen() {
+        super(Component.literal("NEXUS Client"));
+    }
 
-    private int panelW() { return Math.min(PANEL_WIDTH, Math.max(220, width - 12)); }
-    private int panelH() { return Math.min(PANEL_HEIGHT, Math.max(160, height - 12)); }
+    private void updateLayout() {
+        int desiredWidth = COLUMNS.length * TARGET_COLUMN_WIDTH
+                + (COLUMNS.length - 1) * COLUMN_GAP;
+
+        marginX = Math.max(12, (width - desiredWidth) / 2);
+        int available = width - marginX * 2 - (COLUMNS.length - 1) * COLUMN_GAP;
+        columnWidth = Math.max(110, available / COLUMNS.length);
+
+        panelHeight = Math.min(PANEL_HEIGHT, Math.max(260, height - 150));
+        panelY = Math.max(72, (height - panelHeight) / 2 + 8);
+    }
+
+    private int columnX(int index) {
+        return marginX + index * (columnWidth + COLUMN_GAP);
+    }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        int pw = panelW(), ph = panelH();
-        if (!positioned) {
-            panelX = Math.max(0, (width - pw) / 2);
-            panelY = Math.max(0, (height - ph) / 2);
-            positioned = true;
+        updateLayout();
+
+        // Leave the world visible behind the compact multi-column menu.
+        g.fill(0, 0, width, height, 0x50000000);
+        renderTopBar(g);
+
+        for (int i = 0; i < COLUMNS.length; i++) {
+            renderColumn(g, i, columnX(i), panelY, columnWidth, panelHeight);
         }
-        panelX = clamp(panelX, 0, Math.max(0, width - pw));
-        panelY = clamp(panelY, 0, Math.max(0, height - ph));
 
-        g.fill(0, 0, width, height, 0x99060910);
-        g.fill(panelX, panelY, panelX + pw, panelY + ph, 0xF012141D);
-        g.fill(panelX, panelY, panelX + pw, panelY + 3, 0xFF9B76E8);
-        g.fill(panelX, panelY + 3, panelX + pw, panelY + 55, 0xFF171923);
-        g.drawString(font, "N E X U S", panelX + 18, panelY + 15, 0xFFE7DDFB, false);
-        g.drawString(font, "CLIENT  /  FABRIC 1.21.11", panelX + 18, panelY + 32, 0xFF85899B, false);
+        if (bindingModule != null) {
+            String prompt = "PRESS A KEY  ·  ESC CANCEL  ·  BACKSPACE CLEAR";
+            int w = font.width(prompt) + 22;
+            int x = (width - w) / 2;
+            int y = Math.max(42, panelY - 38);
+            g.fill(x, y, x + w, y + 25, 0xEE17181D);
+            g.fill(x, y, x + 3, y + 25, ClientModules.getThemeEndColor());
+            g.drawString(font, prompt, x + 11, y + 9, 0xFFF2F0F6, false);
+        }
+    }
 
-        if (pw >= 380) {
-            g.drawString(font, "RIGHT SHIFT  ·  ESC", panelX + pw - 142, panelY + 23, 0xFF8F91A1, false);
-            int sx = panelX + 12, sy = panelY + 68;
-            g.fill(sx, sy, sx + 132, panelY + ph - 14, 0xFF191C27);
-            for (int i = 0; i < CATEGORIES.length; i++) {
-                int ry = sy + 10 + i * 38;
-                boolean active = i == selectedCategory;
-                if (active) {
-                    g.fill(sx + 7, ry - 5, sx + 125, ry + 24, 0xFF302741);
-                    g.fill(sx + 7, ry - 5, sx + 10, ry + 24, 0xFFB18AEF);
-                }
-                g.drawString(font, CATEGORIES[i], sx + 18, ry + 4,
-                        active ? 0xFFE8DDFB : 0xFFA3A6B4, false);
-            }
+    private void renderTopBar(GuiGraphics g) {
+        int accent = ClientModules.getThemeEndColor();
+        g.fill(7, 7, 113, 34, 0xE915161B);
+        g.fill(7, 7, 10, 34, accent);
+        g.drawString(font, "◇", 17, 15, accent, false);
+        g.drawString(font, "NEXUS", 34, 15, 0xFFF0EDF5, false);
 
-            int cx = panelX + 160, cy = panelY + 76;
-            if (selectedModule == null) {
-                renderModuleList(g, cx, cy, pw, ph);
-            } else {
-                renderModuleSettings(g, cx, cy, pw, ph);
-            }
+        drawTopButton(g, 120, 7, 92, 27, "KEYBINDS", activeColumn == 4);
+        drawTopButton(g, 219, 7, 92, 27,
+                ClientModules.isEnabled("ArrayList") ? "ARRAYLIST ON" : "ARRAYLIST OFF",
+                ClientModules.isEnabled("ArrayList"));
+
+        String version = "FABRIC 1.21.11";
+        g.drawString(font, version, 322, 16, 0xFFB4B2BC, false);
+
+        String close = "RIGHT SHIFT  ·  CLOSE";
+        g.drawString(font, close, width - font.width(close) - 12, 16,
+                0xFFA8A6B0, false);
+    }
+
+    private void drawTopButton(GuiGraphics g, int x, int y, int w, int h,
+                               String label, boolean active) {
+        int accent = ClientModules.getThemeEndColor();
+        g.fill(x, y, x + w, y + h, active ? 0xE52B2931 : 0xE915161B);
+        if (active) g.fill(x, y, x + 2, y + h, accent);
+        drawCentered(g, label, x, y + 10, w,
+                active ? 0xFFF0EDF5 : 0xFFAAA8B1);
+    }
+
+    private void renderColumn(GuiGraphics g, int index, int x, int y, int w, int h) {
+        int accent = ClientModules.getThemeEndColor();
+
+        g.fill(x, y, x + w, y + h, 0xE5111216);
+        g.fill(x, y, x + w, y + 38, 0xF0202127);
+        g.fill(x, y, x + w, y + 1, 0xAAFFFFFF);
+        g.fill(x, y + h - 1, x + w, y + h, 0x80202028);
+
+        if (index == activeColumn) {
+            g.fill(x, y, x + w, y + 2, accent);
+        }
+
+        drawCentered(g, COLUMNS[index], x, y + 14, w,
+                index == activeColumn ? 0xFFF4F0FA : 0xFFD4D1D9);
+
+        if (index == 5) {
+            renderThemes(g, x, y, w, h);
+        } else if (index == 4) {
+            renderBindList(g, x, y, w, h);
+        } else if (selectedModule != null && selectedColumn() == index) {
+            renderModuleSettings(g, index, x, y, w, h);
         } else {
-            g.drawString(font, "Resize game window for full GUI", panelX + 14, panelY + 76, 0xFFD8D3E2, false);
+            renderModuleList(g, index, x, y, w, h);
         }
     }
 
-    private void renderModuleList(GuiGraphics g, int cx, int cy, int pw, int ph) {
-        g.drawString(font, CATEGORIES[selectedCategory], cx, cy, 0xFFE8E3F1, false);
-        g.drawString(font, "LEFT CLICK  ENABLE     RIGHT CLICK  SETTINGS",
-                cx, cy + 17, 0xFF85899B, false);
-        g.fill(cx, cy + 40, panelX + pw - 16, cy + 41, 0xFF303340);
+    private int selectedColumn() {
+        for (int i = 0; i < MODULES.length; i++) {
+            for (String module : MODULES[i]) {
+                if (module.equals(selectedModule)) return i;
+            }
+        }
+        return -1;
+    }
 
-        String[] modules = MODULES[selectedCategory];
+    private void renderModuleList(GuiGraphics g, int index, int x, int y, int w, int h) {
+        String[] modules = MODULES[index];
+        int rowY = y + 46;
+
+        for (String module : modules) {
+            if (rowY + 28 > y + h - 10) break;
+            drawModuleRow(g, x + 7, rowY, w - 14, module);
+            rowY += 34;
+        }
+
         if (modules.length == 0) {
-            String note = selectedCategory == 3
-                    ? "Render overlays are coming next."
-                    : selectedCategory == 4
-                    ? "Configuration options are coming next."
-                    : "No options in this section yet.";
-            g.drawString(font, note, cx + 2, cy + 62, 0xFF9A9DAB, false);
-            return;
-        }
-
-        for (int i = 0; i < modules.length; i++) {
-            int ry = cy + 50 + i * 43;
-            if (ry + 34 > panelY + ph - 8) break;
-
-            String name = modules[i];
-            boolean enabled = ClientModules.isEnabled(name);
-            g.fill(cx, ry, panelX + pw - 16, ry + 35, 0xFF1B1E29);
-            g.fill(cx, ry, cx + 2, ry + 35, enabled ? 0xFFAA86E8 : 0xFF343744);
-            g.drawString(font, name, cx + 11, ry + 12, 0xFFE3DFEA, false);
-
-            int right = panelX + pw - 26;
-            drawPill(g, right - 114, ry + 8, 52, 19,
-                    ClientModules.getBindName(name), false);
-            drawPill(g, right - 54, ry + 8, 46, 19,
-                    enabled ? "ON" : "OFF", enabled);
+            String note = index == 0
+                    ? "Combat modules are not available yet."
+                    : "No modules in this section yet.";
+            drawCentered(g, "IN DEVELOPMENT", x + 5, y + 82, w - 10, 0xFF8C8993);
+            drawCentered(g, note, x + 10, y + 101, w - 20, 0xFF6D6B74);
         }
     }
 
-    private void renderModuleSettings(GuiGraphics g, int cx, int cy, int pw, int ph) {
-        int right = panelX + pw - 16;
-        String name = selectedModule;
+    private void drawModuleRow(GuiGraphics g, int x, int y, int w, String module) {
+        boolean enabled = ClientModules.isEnabled(module);
+        int accent = ClientModules.getThemeEndColor();
 
-        g.drawString(font, "‹  BACK TO " + CATEGORIES[selectedCategory].toUpperCase(),
-                cx, cy, 0xFFBDA5E8, false);
-        g.drawString(font, name, cx, cy + 21, 0xFFE8E3F1, false);
-        g.drawString(font, moduleDescription(name), cx, cy + 38, 0xFF85899B, false);
-        g.fill(cx, cy + 58, right, cy + 59, 0xFF303340);
+        g.fill(x, y, x + w, y + 28, enabled ? 0xE02B2A31 : 0xD91B1C21);
+        if (enabled) g.fill(x, y, x + 2, y + 28, accent);
 
-        drawSettingRow(g, cx, cy + 70, right, "Enable",
-                "Turn this module on or off", ClientModules.isEnabled(name),
-                ClientModules.isEnabled(name) ? "ON" : "OFF");
+        String name = trimToWidth(module, w - 48);
+        g.drawString(font, name, x + 8, y + 10,
+                enabled ? 0xFFF5F2F9 : 0xFFB9B7C0, false);
 
-        drawSettingRow(g, cx, cy + 112, right, "Keybind",
-                bindingModule != null ? "Press a key  ·  ESC cancels  ·  BACKSPACE clears"
-                        : "Click the key button to change the bind",
-                false, bindingModule != null ? "PRESS..." : ClientModules.getBindName(name));
+        String bind = ClientModules.getBindName(module);
+        if (!"NONE".equals(bind)) {
+            int bindW = Math.min(42, font.width(bind) + 10);
+            g.fill(x + w - bindW - 19, y + 6, x + w - 18, y + 22,
+                    0xFF30313A);
+            drawCentered(g, trimToWidth(bind, bindW - 5),
+                    x + w - bindW - 19, y + 11, bindW, 0xFFC9C6D0);
+        }
 
-        int optionY = cy + 154;
-        g.fill(cx, optionY, right, optionY + 57, 0xFF1B1E29);
-        drawOption(g, cx, optionY, right, name);
-
-        g.drawString(font, "Changes are saved automatically",
-                cx + 2, cy + 226, 0xFF777B8B, false);
+        g.drawString(font, "›", x + w - 12, y + 9,
+                enabled ? accent : 0xFF777680, false);
     }
 
-    private void drawSettingRow(GuiGraphics g, int x, int y, int right,
-                                String title, String subtitle, boolean enabled, String value) {
-        g.fill(x, y, right, y + 35, 0xFF1B1E29);
-        g.drawString(font, title, x + 10, y + 6, 0xFFE6E1EE, false);
-        g.drawString(font, subtitle, x + 10, y + 20, 0xFF85899B, false);
-        int pillWidth = title.equals("Keybind") ? 78 : 48;
-        drawPill(g, right - pillWidth - 9, y + 8, pillWidth, 19, value,
-                title.equals("Enable") && enabled);
+    private void renderBindList(GuiGraphics g, int x, int y, int w, int h) {
+        g.drawString(font, "MODULE KEYBINDS", x + 10, y + 49, 0xFFAAA7B1, false);
+        g.drawString(font, "CLICK TO CHANGE", x + 10, y + 63, 0xFF6F6D77, false);
+
+        int rowY = y + 86;
+        for (String module : BIND_MODULES) {
+            if (rowY + 41 > y + h - 8) break;
+
+            boolean waiting = module.equals(bindingModule);
+            g.fill(x + 7, rowY, x + w - 7, rowY + 36,
+                    waiting ? 0xFF34303E : 0xD91B1C21);
+            g.drawString(font, trimToWidth(module, w - 83),
+                    x + 13, rowY + 7,
+                    ClientModules.isEnabled(module) ? 0xFFF1EDF7 : 0xFFB4B1BB, false);
+
+            String key = waiting ? "PRESS" : ClientModules.getBindName(module);
+            int keyWidth = Math.max(35, Math.min(55, font.width(key) + 12));
+            g.fill(x + w - keyWidth - 13, rowY + 8,
+                    x + w - 13, rowY + 27,
+                    waiting ? ClientModules.getThemeEndColor() : 0xFF34353D);
+            drawCentered(g, key, x + w - keyWidth - 13, rowY + 14,
+                    keyWidth, 0xFFF1EEF6);
+
+            rowY += 42;
+        }
+
+        if (bindingModule != null) {
+            g.drawString(font, "Waiting: " + bindingModule, x + 10,
+                    y + h - 22, ClientModules.getThemeStartColor(), false);
+        }
     }
 
-    private void drawOption(GuiGraphics g, int x, int y, int right, String module) {
+    private void renderThemes(GuiGraphics g, int x, int y, int w, int h) {
+        int rowY = y + 48;
+        int selected = ClientModules.getThemeIndex();
+
+        for (int i = 0; i < THEMES.length; i++) {
+            if (rowY + 48 > y + h - 8) break;
+
+            boolean active = i == selected;
+            g.fill(x + 7, rowY, x + w - 7, rowY + 42,
+                    active ? 0xFF292830 : 0xD91B1C21);
+            if (active) {
+                g.fill(x + 7, rowY, x + 9, rowY + 42,
+                        ClientModules.getThemeEndColor());
+            }
+
+            g.drawString(font, THEMES[i], x + 13, rowY + 7,
+                    active ? 0xFFF2EFF7 : 0xFFB7B4BE, false);
+            drawGradient(g, x + 13, rowY + 24, w - 26, 10,
+                    themeStart(i), themeEnd(i));
+
+            if (active) {
+                g.drawString(font, "✓", x + w - 19, rowY + 7,
+                        0xFFF6F2FA, false);
+            }
+            rowY += 48;
+        }
+    }
+
+    private int themeStart(int index) {
+        return ClientModules.getThemeStartColor(index);
+    }
+
+    private int themeEnd(int index) {
+        return ClientModules.getThemeEndColor(index);
+    }
+
+    private void drawGradient(GuiGraphics g, int x, int y, int w, int h,
+                              int startColor, int endColor) {
+        int segments = Math.max(1, w / 4);
+        for (int i = 0; i < segments; i++) {
+            int sx = x + (w * i) / segments;
+            int ex = x + (w * (i + 1)) / segments;
+            int color = lerpColor(startColor, endColor, i / (float)Math.max(1, segments - 1));
+            g.fill(sx, y, ex, y + h, color);
+        }
+    }
+
+    private static int lerpColor(int a, int b, float t) {
+        int aa = (a >>> 24) & 255, ar = (a >>> 16) & 255;
+        int ag = (a >>> 8) & 255, ab = a & 255;
+        int ba = (b >>> 24) & 255, br = (b >>> 16) & 255;
+        int bg = (b >>> 8) & 255, bb = b & 255;
+        int ra = Math.round(aa + (ba - aa) * t);
+        int rr = Math.round(ar + (br - ar) * t);
+        int rg = Math.round(ag + (bg - ag) * t);
+        int rb = Math.round(ab + (bb - ab) * t);
+        return (ra << 24) | (rr << 16) | (rg << 8) | rb;
+    }
+
+    private void renderModuleSettings(GuiGraphics g, int index,
+                                      int x, int y, int w, int h) {
+        int right = x + w - 8;
+        int left = x + 8;
+
+        drawPill(g, left, y + 47, w - 16, 23, "‹  BACK TO " + COLUMNS[index].toUpperCase(),
+                false);
+        g.drawString(font, selectedModule, left + 2, y + 83,
+                0xFFF2EEF7, false);
+        g.drawString(font, moduleSubtitle(selectedModule), left + 2, y + 98,
+                0xFF85828D, false);
+
+        drawSettingsRow(g, left, y + 119, right, "Enable",
+                ClientModules.isEnabled(selectedModule)
+                        ? "ON" : "OFF",
+                ClientModules.isEnabled(selectedModule));
+
+        drawSettingsRow(g, left, y + 162, right, "Keybind",
+                bindingModule != null ? "PRESS..." : ClientModules.getBindName(selectedModule),
+                bindingModule != null);
+
+        g.fill(left, y + 211, right, y + 327, 0xD91B1C21);
+        renderOption(g, left, y + 211, right, selectedModule);
+        g.drawString(font, "AUTO-SAVED", left + 3, y + 341, 0xFF77747F, false);
+    }
+
+    private void renderOption(GuiGraphics g, int x, int y, int right, String module) {
         switch (module) {
             case "FullBright" -> {
-                g.drawString(font, "Brightness strength", x + 10, y + 8, 0xFFE6E1EE, false);
-                String value = Integer.toString(ClientModules.getBrightness());
-                g.drawString(font, value, right - 27, y + 8, 0xFFBFA4F2, false);
-                drawSlider(g, x + 10, y + 34, right - 10, y + 39,
+                g.drawString(font, "Brightness", x + 8, y + 12, 0xFFE7E3EB, false);
+                drawCentered(g, Integer.toString(ClientModules.getBrightness()),
+                        right - 35, y + 12, 28, ClientModules.getThemeStartColor());
+                drawSlider(g, x + 10, y + 61, right - 10, y + 66,
                         ClientModules.getBrightness() / 16.0);
+                g.drawString(font, "1", x + 9, y + 76, 0xFF77747F, false);
+                drawRightText(g, "16", right - 12, y + 76, 0xFF77747F);
             }
             case "Zoom" -> {
-                g.drawString(font, "Zoom field of view", x + 10, y + 8, 0xFFE6E1EE, false);
-                g.drawString(font, Integer.toString(ClientModules.getZoomFov()),
-                        right - 27, y + 8, 0xFFBFA4F2, false);
-                double progress = (ClientModules.getZoomFov() - 10) / 60.0;
-                drawSlider(g, x + 10, y + 34, right - 10, y + 39, progress);
+                g.drawString(font, "Zoom FOV", x + 8, y + 12, 0xFFE7E3EB, false);
+                drawRightText(g, Integer.toString(ClientModules.getZoomFov()),
+                        right - 9, y + 12, ClientModules.getThemeStartColor());
+                drawSlider(g, x + 10, y + 61, right - 10, y + 66,
+                        (ClientModules.getZoomFov() - 10) / 60.0);
+                g.drawString(font, "10", x + 9, y + 76, 0xFF77747F, false);
+                drawRightText(g, "70", right - 12, y + 76, 0xFF77747F);
             }
             case "AutoSprint" -> {
-                g.drawString(font, "Sprint mode", x + 10, y + 11, 0xFFE6E1EE, false);
-                drawPill(g, right - 104, y + 18, 94, 24,
+                g.drawString(font, "Sprint Mode", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.isOmniSprint() ? "OMNI" : "FORWARD",
                         ClientModules.isOmniSprint());
             }
             case "FPS", "Coordinates" -> {
-                g.drawString(font, "HUD alignment", x + 10, y + 11, 0xFFE6E1EE, false);
-                drawPill(g, right - 90, y + 18, 80, 24,
+                g.drawString(font, "HUD Alignment", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.isHudRight(module) ? "RIGHT" : "LEFT",
                         ClientModules.isHudRight(module));
             }
             case "ArrayList" -> {
-                g.drawString(font, "Show enabled modules at screen right",
-                        x + 10, y + 11, 0xFFE6E1EE, false);
-                drawPill(g, right - 55, y + 18, 45, 24,
+                g.drawString(font, "Show Enabled Modules", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.isEnabled("ArrayList") ? "ON" : "OFF",
                         ClientModules.isEnabled("ArrayList"));
             }
-            default -> g.drawString(font, "No extra settings", x + 10, y + 20, 0xFF9A9DAB, false);
+            default -> g.drawString(font, "No extra settings", x + 8, y + 13, 0xFF88858F, false);
         }
     }
 
+    private void drawSettingsRow(GuiGraphics g, int x, int y, int right,
+                                 String label, String value, boolean active) {
+        g.fill(x, y, right, y + 35, 0xD91B1C21);
+        g.drawString(font, label, x + 9, y + 13, 0xFFE6E2EA, false);
+        int pillW = Math.max(42, Math.min(62, font.width(value) + 14));
+        drawPill(g, right - pillW - 7, y + 7, pillW, 21, value, active);
+    }
+
     private void drawSlider(GuiGraphics g, int x1, int y1, int x2, int y2, double progress) {
-        g.fill(x1, y1, x2, y2, 0xFF353746);
+        g.fill(x1, y1, x2, y2, 0xFF3B3B44);
         int fillX = x1 + (int)((x2 - x1) * Math.max(0.0, Math.min(1.0, progress)));
-        g.fill(x1, y1, fillX, y2, 0xFFAA86E8);
-        g.fill(fillX - 3, y1 - 3, fillX + 3, y2 + 3, 0xFFE5D7FF);
+        g.fill(x1, y1, fillX, y2, ClientModules.getThemeEndColor());
+        g.fill(fillX - 3, y1 - 4, fillX + 3, y2 + 4, 0xFFF4F0F8);
     }
 
     private void drawPill(GuiGraphics g, int x, int y, int w, int h,
                           String text, boolean active) {
-        g.fill(x, y, x + w, y + h, active ? 0xFF554078 : 0xFF343744);
-        int tw = font.width(text);
-        g.drawString(font, text, x + Math.max(4, (w - tw) / 2), y + (h - 8) / 2,
-                active ? 0xFFF0E6FF : 0xFFB0B2BD, false);
+        int activeColor = ClientModules.getThemeEndColor();
+        g.fill(x, y, x + w, y + h, active ? activeColor : 0xFF35353E);
+        drawCentered(g, text, x, y + (h - 8) / 2, w,
+                active ? 0xFFF8F5FC : 0xFFB7B4BE);
     }
 
-    private String moduleDescription(String name) {
-        return switch (name) {
-            case "FullBright" -> "Adjusts the game's brightness while enabled.";
-            case "Zoom" -> "Applies a narrower field of view while enabled.";
-            case "AutoSprint" -> "Automatically sprints while the player is moving.";
-            case "FPS" -> "Shows the current frame rate on the HUD.";
-            case "Coordinates" -> "Shows the player's block coordinates on the HUD.";
-            case "ArrayList" -> "Shows enabled NEXUS modules on the right side.";
-            default -> "NEXUS module settings";
+    private void drawCentered(GuiGraphics g, String text, int x, int y, int w, int color) {
+        int textWidth = font.width(text);
+        g.drawString(font, text, x + Math.max(2, (w - textWidth) / 2), y, color, false);
+    }
+
+    private void drawRightText(GuiGraphics g, String text, int right, int y, int color) {
+        g.drawString(font, text, right - font.width(text), y, color, false);
+    }
+
+    private String trimToWidth(String text, int maxWidth) {
+        if (font.width(text) <= maxWidth) return text;
+        String suffix = "...";
+        String result = text;
+        while (!result.isEmpty() && font.width(result + suffix) > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result.isEmpty() ? suffix : result + suffix;
+    }
+
+    private String moduleSubtitle(String module) {
+        return switch (module) {
+            case "FullBright" -> "World lighting";
+            case "Zoom" -> "Camera field of view";
+            case "AutoSprint" -> "Movement assistance";
+            case "FPS" -> "Frame rate overlay";
+            case "Coordinates" -> "Position overlay";
+            case "ArrayList" -> "Active module list";
+            default -> "NEXUS module";
         };
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        double mx = click.x(), my = click.y();
+        updateLayout();
+        double mx = click.x();
+        double my = click.y();
 
-        if (selectedModule != null && click.button() == 0) {
-            int cx = panelX + 160, cy = panelY + 76;
-            int right = panelX + panelW() - 16;
+        // Top shortcuts.
+        if (click.button() == 0 && my >= 7 && my <= 34) {
+            if (mx >= 120 && mx <= 212) {
+                activeColumn = 4;
+                selectedModule = null;
+                return true;
+            }
+            if (mx >= 219 && mx <= 311) {
+                ClientModules.toggle("ArrayList", Minecraft.getInstance());
+                return true;
+            }
+        }
 
-            if (inside(mx, my, cx - 2, cy - 4, cx + 170, cy + 15)) {
+        if (selectedModule != null && selectedColumn() >= 0) {
+            int index = selectedColumn();
+            int x = columnX(index);
+            int left = x + 8;
+            int right = x + columnWidth - 8;
+
+            if (click.button() == 0 && inside(mx, my, left, panelY + 47, right, panelY + 70)) {
                 selectedModule = null;
                 bindingModule = null;
                 return true;
             }
 
-            if (inside(mx, my, cx, cy + 70, right, cy + 105)) {
+            if (click.button() == 0 && inside(mx, my, left, panelY + 119, right, panelY + 154)) {
                 ClientModules.toggle(selectedModule, Minecraft.getInstance());
                 return true;
             }
 
-            if (inside(mx, my, right - 90, cy + 112, right, cy + 147)) {
+            if (click.button() == 0 && inside(mx, my, left, panelY + 162, right, panelY + 197)) {
                 bindingModule = selectedModule;
                 return true;
             }
 
-            if (inside(mx, my, cx, cy + 154, right, cy + 211)) {
+            if (click.button() == 0 && inside(mx, my, left, panelY + 211, right, panelY + 327)) {
                 switch (selectedModule) {
                     case "FullBright" -> {
-                        int sliderX = cx + 10;
-                        int sliderRight = right - 10;
-                        double progress = clampDouble((mx - sliderX) / (sliderRight - sliderX), 0.0, 1.0);
+                        double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
                         ClientModules.setBrightness((int)Math.round(progress * 15.0) + 1,
                                 Minecraft.getInstance());
                     }
                     case "Zoom" -> {
-                        int sliderX = cx + 10;
-                        int sliderRight = right - 10;
-                        double progress = clampDouble((mx - sliderX) / (sliderRight - sliderX), 0.0, 1.0);
+                        double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
                         ClientModules.setZoomFov((int)Math.round(progress * 60.0) + 10,
                                 Minecraft.getInstance());
                     }
@@ -262,62 +469,57 @@ public final class NexusScreen extends Screen {
             }
         }
 
-        if (panelW() >= 380 && (click.button() == 0 || click.button() == 1)) {
-            int sx = panelX + 12, sy = panelY + 68;
-            if (click.button() == 0) {
-                for (int i = 0; i < CATEGORIES.length; i++) {
-                    int ry = sy + 10 + i * 38;
-                    if (inside(mx, my, sx + 7, ry - 5, sx + 125, ry + 24)) {
-                        selectedCategory = i;
-                        selectedModule = null;
-                        bindingModule = null;
+        // Category and function interactions.
+        for (int i = 0; i < COLUMNS.length; i++) {
+            int x = columnX(i);
+            if (!inside(mx, my, x, panelY, x + columnWidth, panelY + panelHeight)) continue;
+
+            activeColumn = i;
+
+            if (i == 5 && click.button() == 0) {
+                int rowY = panelY + 48;
+                for (int theme = 0; theme < THEMES.length; theme++) {
+                    if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 42)) {
+                        ClientModules.setThemeIndex(theme);
                         return true;
                     }
+                    rowY += 48;
                 }
+                return true;
             }
 
-            if (selectedModule == null) {
-                int cx = panelX + 160, cy = panelY + 76;
-                String[] modules = MODULES[selectedCategory];
-                for (int i = 0; i < modules.length; i++) {
-                    int ry = cy + 50 + i * 43;
-                    if (inside(mx, my, cx, ry, panelX + panelW() - 16, ry + 35)) {
+            if (i == 4 && click.button() == 0) {
+                int rowY = panelY + 86;
+                for (String module : BIND_MODULES) {
+                    if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 36)) {
+                        bindingModule = module;
+                        return true;
+                    }
+                    rowY += 42;
+                }
+                return true;
+            }
+
+            if (i != 4 && i != 5) {
+                String[] modules = MODULES[i];
+                int rowY = panelY + 46;
+                for (String module : modules) {
+                    if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 28)) {
                         if (click.button() == 1) {
-                            selectedModule = modules[i];
+                            selectedModule = module;
                             bindingModule = null;
-                        } else {
-                            ClientModules.toggle(modules[i], Minecraft.getInstance());
+                        } else if (click.button() == 0) {
+                            ClientModules.toggle(module, Minecraft.getInstance());
                         }
                         return true;
                     }
+                    rowY += 34;
                 }
             }
-        }
-
-        if (click.button() == 0 && mx >= panelX && mx <= panelX + panelW()
-                && my >= panelY && my <= panelY + 55) {
-            dragging = true;
-            dragOffsetX = mx - panelX;
-            dragOffsetY = my - panelY;
             return true;
         }
+
         return super.mouseClicked(click, doubled);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
-        if (click.button() == 0) dragging = false;
-        return super.mouseReleased(click);
-    }
-
-    @Override
-    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
-        if (dragging && click.button() == 0) {
-            panelX = clamp((int)(click.x() - dragOffsetX), 0, Math.max(0, width - panelW()));
-            panelY = clamp((int)(click.y() - dragOffsetY), 0, Math.max(0, height - panelH()));
-            return true;
-        }
-        return super.mouseDragged(click, dx, dy);
     }
 
     @Override
@@ -354,10 +556,6 @@ public final class NexusScreen extends Screen {
 
     private static boolean inside(double x, double y, int left, int top, int right, int bottom) {
         return x >= left && x <= right && y >= top && y <= bottom;
-    }
-
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
     }
 
     private static double clampDouble(double value, double min, double max) {

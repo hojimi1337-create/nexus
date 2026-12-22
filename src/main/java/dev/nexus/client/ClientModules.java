@@ -32,6 +32,16 @@ public final class ClientModules {
     private static boolean omniSprint;
     private static boolean fpsHudRight;
     private static boolean coordinatesHudRight;
+    private static int themeIndex;
+
+    private static final int[] THEME_START_COLORS = {
+            0xFF80B9FF, 0xFF29C58B, 0xFFEA66AC, 0xFF8268D7,
+            0xFF7959D7, 0xFF16B99A, 0xFF5BAEEA
+    };
+    private static final int[] THEME_END_COLORS = {
+            0xFF7251E8, 0xFF0C9B72, 0xFF55C3DC, 0xFFF0AFCB,
+            0xFFEAA2C6, 0xFF45E86B, 0xFFBD46EA
+    };
 
     private static int savedFov = 70;
     private static boolean zoomApplied;
@@ -71,6 +81,7 @@ public final class ClientModules {
         omniSprint = Boolean.parseBoolean(p.getProperty("omniSprint", "false"));
         fpsHudRight = Boolean.parseBoolean(p.getProperty("fpsHudRight", "false"));
         coordinatesHudRight = Boolean.parseBoolean(p.getProperty("coordinatesHudRight", "false"));
+        themeIndex = clamp(parseInt(p.getProperty("themeIndex"), 0), 0, 6);
 
         for (String name : MODULE_NAMES) {
             BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
@@ -104,6 +115,7 @@ public final class ClientModules {
         p.setProperty("omniSprint", Boolean.toString(omniSprint));
         p.setProperty("fpsHudRight", Boolean.toString(fpsHudRight));
         p.setProperty("coordinatesHudRight", Boolean.toString(coordinatesHudRight));
+        p.setProperty("themeIndex", Integer.toString(themeIndex));
         for (String name : MODULE_NAMES) {
             p.setProperty("bind." + name, Integer.toString(getBind(name)));
         }
@@ -210,6 +222,21 @@ public final class ClientModules {
     public static boolean isOmniSprint() { return omniSprint; }
     public static boolean isHudRight(String module) {
         return module.equals("FPS") ? fpsHudRight : coordinatesHudRight;
+    }
+
+    public static int getThemeIndex() { return themeIndex; }
+    public static int getThemeStartColor() { return THEME_START_COLORS[themeIndex]; }
+    public static int getThemeEndColor() { return THEME_END_COLORS[themeIndex]; }
+    public static int getThemeStartColor(int index) {
+        return THEME_START_COLORS[clamp(index, 0, THEME_START_COLORS.length - 1)];
+    }
+    public static int getThemeEndColor(int index) {
+        return THEME_END_COLORS[clamp(index, 0, THEME_END_COLORS.length - 1)];
+    }
+
+    public static void setThemeIndex(int index) {
+        themeIndex = clamp(index, 0, THEME_START_COLORS.length - 1);
+        save();
     }
 
     public static void setBrightness(int value, Minecraft client) {

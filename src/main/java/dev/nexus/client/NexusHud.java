@@ -52,15 +52,15 @@ public final class NexusHud {
 
         graphics.fill(x, y, x + width, y + 18, 0xB910121B);
         if (rightAligned) {
-            graphics.fill(x + width - 2, y, x + width, y + 18, 0xFFAA86E8);
+            graphics.fill(x + width - 2, y, x + width, y + 18, ClientModules.getThemeEndColor());
         } else {
-            graphics.fill(x, y, x + 2, y + 18, 0xFFAA86E8);
+            graphics.fill(x, y, x + 2, y + 18, ClientModules.getThemeEndColor());
         }
 
         if (label.isEmpty()) {
             graphics.drawString(client.font, value, x + 8, y + 5, 0xFFE9E6F0, false);
         } else {
-            graphics.drawString(client.font, label, x + 8, y + 5, 0xFFBFA4F2, false);
+            graphics.drawString(client.font, label, x + 8, y + 5, ClientModules.getThemeStartColor(), false);
             graphics.drawString(client.font, value,
                     x + 8 + client.font.width(label + "  "), y + 5,
                     0xFFE9E6F0, false);
