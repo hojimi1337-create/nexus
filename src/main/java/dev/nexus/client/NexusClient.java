@@ -21,6 +21,7 @@ public final class NexusClient implements ClientModInitializer {
                 "key.nexusclient.open", InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT, category
         ));
+        ClientModules.load(net.minecraft.client.Minecraft.getInstance());
         NexusHud.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientModules.tick(client);
