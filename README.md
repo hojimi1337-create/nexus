@@ -12,6 +12,7 @@ A client-side visual enhancement mod for Minecraft Java 1.21.11 on Fabric.
 - Interface effects: animated tab list, chat and hotbar.
 - Client-only dropped-item presentation (ItemPhysic visual mode).
 - Dark rounded Click GUI with themes, module keybinds and scrollable lists.
+- In-menu Account Switcher: add and switch Microsoft accounts without restarting Minecraft.
 
 Target ESP uses Minecraft's normal crosshair-selected entity; it does not search for entities through walls. World and hit particles have fixed limits to keep rendering overhead bounded.
 
@@ -25,6 +26,12 @@ ItemPhysic in this project is a client-side visual rotation only. It does not al
 - **Mouse wheel** scrolls the module list, keybind list or theme list under the cursor.
 
 Settings and keybinds are saved in the Fabric config directory.
+
+## Account switcher
+
+The menu's N-logo button opens the bundled In-Game Account Switcher (IAS) for Minecraft 1.21.11. It provides Microsoft sign-in, saved-account selection and account switching. NEXUS does not collect or store passwords itself.
+
+IAS is an unmodified nested Fabric mod, distributed under LGPL-3.0-or-later. Its source is available at [The-Fireplace-Minecraft-Mods/In-Game-Account-Switcher](https://github.com/The-Fireplace-Minecraft-Mods/In-Game-Account-Switcher). The corresponding license and notice are included in `licenses/`.
 
 ## Build
 
