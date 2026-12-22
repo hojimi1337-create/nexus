@@ -33,7 +33,6 @@ public final class ClientModules {
     private static boolean fpsHudRight;
     private static boolean coordinatesHudRight;
 
-    private static double savedGamma = 1.0;
     private static int savedFov = 70;
     private static boolean zoomApplied;
 
@@ -77,7 +76,6 @@ public final class ClientModules {
             BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
         }
 
-        if (fullBright) savedGamma = client.options.gamma().get();
         if (zoom) savedFov = client.options.fov().get();
     }
 
@@ -134,16 +132,7 @@ public final class ClientModules {
 
     public static void toggle(String name, Minecraft client) {
         switch (name) {
-            case "FullBright" -> {
-                if (!fullBright) {
-                    savedGamma = client.options.gamma().get();
-                    fullBright = true;
-                    client.options.gamma().set((double) brightness);
-                } else {
-                    fullBright = false;
-                    client.options.gamma().set(savedGamma);
-                }
-            }
+            case "FullBright" -> fullBright = !fullBright;
             case "Zoom" -> {
                 zoom = !zoom;
                 if (zoom && client.player != null) {
@@ -225,7 +214,6 @@ public final class ClientModules {
 
     public static void setBrightness(int value, Minecraft client) {
         brightness = clamp(value, 1, 16);
-        if (fullBright) client.options.gamma().set((double) brightness);
         save();
     }
 
@@ -267,10 +255,6 @@ public final class ClientModules {
         if (client.player == null) {
             if (zoomApplied) restoreFov(client);
             return;
-        }
-
-        if (fullBright && client.options.gamma().get() != brightness) {
-            client.options.gamma().set((double) brightness);
         }
 
         if (zoom && !zoomApplied) {
