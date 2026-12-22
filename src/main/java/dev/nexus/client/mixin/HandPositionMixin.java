@@ -12,13 +12,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 public abstract class HandPositionMixin {
-    @Inject(method="renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V",at=@At("HEAD"))
-    private void nexus$pushHandOffset(float frameInterp,PoseStack poseStack,SubmitNodeCollector submitNodeCollector,LocalPlayer player,int lightCoords,CallbackInfo ci) {
+    @Inject(
+            method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V",
+            at = @At("HEAD"),
+            require = 0
+    )
+    private void nexus$pushHandOffset(float frameInterp, PoseStack poseStack,
+                                      SubmitNodeCollector submitNodeCollector, LocalPlayer player,
+                                      int lightCoords, CallbackInfo ci) {
         poseStack.pushPose();
-        poseStack.translate(ClientModules.getHandOffsetX(),ClientModules.getHandOffsetY(),ClientModules.getHandOffsetZ());
+        poseStack.translate(ClientModules.getHandOffsetX(), ClientModules.getHandOffsetY(),
+                ClientModules.getHandOffsetZ());
     }
-    @Inject(method="renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V",at=@At("RETURN"))
-    private void nexus$popHandOffset(float frameInterp,PoseStack poseStack,SubmitNodeCollector submitNodeCollector,LocalPlayer player,int lightCoords,CallbackInfo ci) {
+
+    @Inject(
+            method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V",
+            at = @At("RETURN"),
+            require = 0
+    )
+    private void nexus$popHandOffset(float frameInterp, PoseStack poseStack,
+                                     SubmitNodeCollector submitNodeCollector, LocalPlayer player,
+                                     int lightCoords, CallbackInfo ci) {
         poseStack.popPose();
     }
 }
