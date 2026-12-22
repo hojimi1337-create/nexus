@@ -17,7 +17,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     // Bundled LGPL-3.0-or-later account switcher for Minecraft 1.21.11.
-    include modImplementation("maven.modrinth:cudtvDnd:MwO8YI2m")
+    include modImplementation("maven.modrinth:cudtvDnd:YUbSyjUy")
 }
 
 
