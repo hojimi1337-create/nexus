@@ -1,5 +1,5 @@
 {
-  "required": true,
+  "required": false,
   "minVersion": "0.8",
   "package": "dev.nexus.client.mixin",
   "compatibilityLevel": "JAVA_21",
@@ -23,6 +23,6 @@
     "ChatScreenHudEditorMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }
