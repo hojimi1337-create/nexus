@@ -138,7 +138,7 @@ public final class ClientModules {
                 if (!fullBright) {
                     savedGamma = client.options.gamma().get();
                     fullBright = true;
-                    client.options.gamma().set(brightness);
+                    client.options.gamma().set((double) brightness);
                 } else {
                     fullBright = false;
                     client.options.gamma().set(savedGamma);
@@ -225,7 +225,7 @@ public final class ClientModules {
 
     public static void setBrightness(int value, Minecraft client) {
         brightness = clamp(value, 1, 16);
-        if (fullBright) client.options.gamma().set(brightness);
+        if (fullBright) client.options.gamma().set((double) brightness);
         save();
     }
 
@@ -270,7 +270,7 @@ public final class ClientModules {
         }
 
         if (fullBright && client.options.gamma().get() != brightness) {
-            client.options.gamma().set(brightness);
+            client.options.gamma().set((double) brightness);
         }
 
         if (zoom && !zoomApplied) {
