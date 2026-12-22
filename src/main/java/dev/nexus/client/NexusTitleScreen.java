@@ -221,7 +221,8 @@ public final class NexusTitleScreen extends Screen {
         @Override
         public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
             this.renderPanorama(graphics, delta);
-            this.renderBlurredBackground(graphics);
+            // Do not request the global menu blur here: Minecraft 1.21.11
+            // can already apply it once per frame for the active screen.
         }
 
         @Override
