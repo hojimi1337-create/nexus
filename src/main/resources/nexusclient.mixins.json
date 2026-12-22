@@ -8,7 +8,9 @@
     "AspectRatioMixin",
     "CameraMixin",
     "MouseHandlerMixin",
-    "MouseHandlerAccessor"
+    "MouseHandlerAccessor",
+    "RenderTypeInvoker",
+    "RenderPipelinesInvoker"
   ],
   "injectors": {
     "defaultRequire": 1
