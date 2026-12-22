@@ -62,6 +62,12 @@ public final class ClientModules {
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
+    private static final String[] HUD_POSITION_NAMES = {"FPS", "Coordinates", "ArrayList"};
+    private static final Map<String, Float> HUD_POS_X = new HashMap<>();
+    private static final Map<String, Float> HUD_POS_Y = new HashMap<>();
+    private static float handOffsetX;
+    private static float handOffsetY;
+    private static float handOffsetZ;
     private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("nexus-client.properties");
 
     static { for (String name : MODULE_NAMES) BINDS.put(name, 0); }
@@ -105,6 +111,17 @@ public final class ClientModules {
         themeIndex = clamp(parseInt(p.getProperty("themeIndex"), 0), 0, 6);
         aspectRatioIndex = clamp(parseInt(p.getProperty("aspectRatioIndex"), 0), 0, 3);
         crosshairStyle = clamp(parseInt(p.getProperty("crosshairStyle"), 0), 0, 2);
+        HUD_POS_X.clear();
+        HUD_POS_Y.clear();
+        for (String name : HUD_POSITION_NAMES) {
+            String x = p.getProperty("hud." + name + ".x");
+            String y = p.getProperty("hud." + name + ".y");
+            if (x != null) HUD_POS_X.put(name, clamp(parseFloat(x, 0.0F), 0.0F, 1.0F));
+            if (y != null) HUD_POS_Y.put(name, clamp(parseFloat(y, 0.0F), 0.0F, 1.0F));
+        }
+        handOffsetX = clamp(parseFloat(p.getProperty("hand.offset.x"), 0.0F), -0.8F, 0.8F);
+        handOffsetY = clamp(parseFloat(p.getProperty("hand.offset.y"), 0.0F), -0.8F, 0.8F);
+        handOffsetZ = clamp(parseFloat(p.getProperty("hand.offset.z"), 0.0F), -0.6F, 0.6F);
         freeLook = false;
         freeLookPerspectiveSaved = false;
         for (String name : MODULE_NAMES) BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
@@ -113,6 +130,14 @@ public final class ClientModules {
 
     private static int parseInt(String value, int fallback) {
         try { return Integer.parseInt(value); } catch (NumberFormatException ignored) { return fallback; }
+    }
+    private static float parseFloat(String value, float fallback) {
+        try {
+            float parsed = Float.parseFloat(value);
+            return Float.isFinite(parsed) ? parsed : fallback;
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
     }
     private static int clamp(int value, int min, int max) { return Math.max(min, Math.min(max, value)); }
     private static float clamp(float value, float min, float max) { return Math.max(min, Math.min(max, value)); }
@@ -151,11 +176,52 @@ public final class ClientModules {
         p.setProperty("themeIndex", Integer.toString(themeIndex));
         p.setProperty("aspectRatioIndex", Integer.toString(aspectRatioIndex));
         p.setProperty("crosshairStyle", Integer.toString(crosshairStyle));
+        for (String name : HUD_POSITION_NAMES) {
+            if (HUD_POS_X.containsKey(name)) p.setProperty("hud." + name + ".x", Float.toString(HUD_POS_X.get(name)));
+            if (HUD_POS_Y.containsKey(name)) p.setProperty("hud." + name + ".y", Float.toString(HUD_POS_Y.get(name)));
+        }
+        p.setProperty("hand.offset.x", Float.toString(handOffsetX));
+        p.setProperty("hand.offset.y", Float.toString(handOffsetY));
+        p.setProperty("hand.offset.z", Float.toString(handOffsetZ));
         for (String name : MODULE_NAMES) p.setProperty("bind." + name, Integer.toString(getBind(name)));
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
             try (OutputStream output = Files.newOutputStream(CONFIG_FILE)) { p.store(output, "NEXUS Client settings"); }
         } catch (IOException ignored) { }
+    }
+
+    public static int getHudX(String name, int maxX, int defaultX) {
+        maxX = Math.max(0, maxX);
+        Float normalized = HUD_POS_X.get(name);
+        return normalized == null ? Math.max(0, Math.min(maxX, defaultX))
+                : Math.max(0, Math.min(maxX, Math.round(normalized * maxX)));
+    }
+
+    public static int getHudY(String name, int maxY, int defaultY) {
+        maxY = Math.max(0, maxY);
+        Float normalized = HUD_POS_Y.get(name);
+        return normalized == null ? Math.max(0, Math.min(maxY, defaultY))
+                : Math.max(0, Math.min(maxY, Math.round(normalized * maxY)));
+    }
+
+    public static void setHudPosition(String name, int x, int y, int maxX, int maxY) {
+        if (!"FPS".equals(name) && !"Coordinates".equals(name) && !"ArrayList".equals(name)) return;
+        HUD_POS_X.put(name, maxX <= 0 ? 0.0F : clamp(x / (float)maxX, 0.0F, 1.0F));
+        HUD_POS_Y.put(name, maxY <= 0 ? 0.0F : clamp(y / (float)maxY, 0.0F, 1.0F));
+    }
+
+    public static float getHandOffsetX() { return handOffsetX; }
+    public static float getHandOffsetY() { return handOffsetY; }
+    public static float getHandOffsetZ() { return handOffsetZ; }
+
+    public static void setHandOffsets(float x, float y, float z) {
+        handOffsetX = clamp(x, -0.8F, 0.8F);
+        handOffsetY = clamp(y, -0.8F, 0.8F);
+        handOffsetZ = clamp(z, -0.6F, 0.6F);
+    }
+
+    public static void saveLayout() {
+        save();
     }
 
     public static boolean isEnabled(String name) {
