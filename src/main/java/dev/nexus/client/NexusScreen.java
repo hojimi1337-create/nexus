@@ -11,20 +11,20 @@ import org.lwjgl.glfw.GLFW;
 
 public final class NexusScreen extends Screen {
     private static final String[] COLUMNS = {
-            "Combat", "Movement", "Player", "Render", "Misc", "Theme"
+            "Movement", "Player", "Render", "Misc", "Theme"
     };
 
     private static final String[][] MODULES = {
-            {},
             {"AutoSprint"},
-            {"FullBright", "Zoom"},
-            {"FPS", "Coordinates", "ArrayList"},
+            {"FullBright", "Zoom", "FreeLook"},
+            {"ChinaHat", "AspectRatio", "Crosshair"},
             {},
             {}
     };
 
     private static final String[] BIND_MODULES = {
-            "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList"
+            "FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
+            "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList"
     };
 
     private static final String[] THEMES = {
@@ -95,7 +95,7 @@ public final class NexusScreen extends Screen {
         g.drawString(font, "◇", 17, 15, accent, false);
         g.drawString(font, "NEXUS", 34, 15, 0xFFF0EDF5, false);
 
-        drawTopButton(g, 120, 7, 92, 27, "KEYBINDS", activeColumn == 4);
+        drawTopButton(g, 120, 7, 92, 27, "KEYBINDS", activeColumn == 3);
         drawTopButton(g, 219, 7, 92, 27,
                 ClientModules.isEnabled("ArrayList") ? "ARRAYLIST ON" : "ARRAYLIST OFF",
                 ClientModules.isEnabled("ArrayList"));
@@ -132,7 +132,7 @@ public final class NexusScreen extends Screen {
         drawCentered(g, COLUMNS[index], x, y + 14, w,
                 index == activeColumn ? 0xFFF4F0FA : 0xFFD4D1D9);
 
-        if (index == 5) {
+        if (index == 4) {
             renderThemes(g, x, y, w, h);
         } else if (index == 4) {
             renderBindList(g, x, y, w, h);
@@ -218,7 +218,7 @@ public final class NexusScreen extends Screen {
             drawCentered(g, key, x + w - keyWidth - 13, rowY + 14,
                     keyWidth, 0xFFF1EEF6);
 
-            rowY += 42;
+            rowY += 40;
         }
 
         if (bindingModule != null) {
@@ -350,6 +350,26 @@ public final class NexusScreen extends Screen {
                         ClientModules.isEnabled("ArrayList") ? "ON" : "OFF",
                         ClientModules.isEnabled("ArrayList"));
             }
+            case "ChinaHat" -> {
+                g.drawString(font, "Decorative hat above your player", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "THEME COLOR", true);
+                drawGradient(g, x + 8, y + 83, right - x - 16, 10,
+                        ClientModules.getThemeStartColor(), ClientModules.getThemeEndColor());
+            }
+            case "AspectRatio" -> {
+                g.drawString(font, "Screen aspect ratio", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        ClientModules.getAspectRatioName() + "  ·  CLICK TO CYCLE", true);
+            }
+            case "Crosshair" -> {
+                g.drawString(font, "Crosshair style", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        ClientModules.getCrosshairStyleName() + "  ·  CLICK TO CYCLE", true);
+            }
+            case "FreeLook" -> {
+                g.drawString(font, "Look around without turning your player", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "CAMERA ONLY", true);
+            }
             default -> g.drawString(font, "No extra settings", x + 8, y + 13, 0xFF88858F, false);
         }
     }
@@ -404,6 +424,10 @@ public final class NexusScreen extends Screen {
             case "FPS" -> "Frame rate overlay";
             case "Coordinates" -> "Position overlay";
             case "ArrayList" -> "Active module list";
+            case "ChinaHat" -> "Decorative player cosmetic";
+            case "AspectRatio" -> "Adjusts the world projection";
+            case "Crosshair" -> "Custom in-game crosshair";
+            case "FreeLook" -> "Independent camera rotation";
             default -> "NEXUS module";
         };
     }
@@ -464,6 +488,8 @@ public final class NexusScreen extends Screen {
                     case "AutoSprint" -> ClientModules.toggleSprintMode();
                     case "FPS", "Coordinates" -> ClientModules.toggleHudSide(selectedModule);
                     case "ArrayList" -> ClientModules.toggle("ArrayList", Minecraft.getInstance());
+                    case "AspectRatio" -> ClientModules.cycleAspectRatio();
+                    case "Crosshair" -> ClientModules.cycleCrosshairStyle();
                 }
                 return true;
             }
@@ -476,7 +502,7 @@ public final class NexusScreen extends Screen {
 
             activeColumn = i;
 
-            if (i == 5 && click.button() == 0) {
+            if (i == 4 && click.button() == 0) {
                 int rowY = panelY + 48;
                 for (int theme = 0; theme < THEMES.length; theme++) {
                     if (inside(mx, my, x + 7, rowY, x + columnWidth - 7, rowY + 42)) {

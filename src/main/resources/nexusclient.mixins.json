@@ -4,7 +4,11 @@
   "package": "dev.nexus.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "LightTextureMixin"
+    "LightTextureMixin",
+    "AspectRatioMixin",
+    "CameraMixin",
+    "MouseHandlerMixin",
+    "MouseHandlerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

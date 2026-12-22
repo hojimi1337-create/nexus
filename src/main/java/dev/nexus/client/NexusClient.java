@@ -35,6 +35,7 @@ public final class NexusClient implements ClientModInitializer {
 
         ClientModules.load(Minecraft.getInstance());
         NexusHud.register();
+        NexusWorldRender.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientModules.tick(client);
             while (openMenuKey.consumeClick()) {

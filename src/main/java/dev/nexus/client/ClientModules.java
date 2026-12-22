@@ -5,7 +5,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import org.lwjgl.glfw.GLFW;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -20,20 +19,15 @@ import java.util.Properties;
 import java.util.Set;
 
 public final class ClientModules {
-    private static boolean fullBright;
-    private static boolean zoom;
-    private static boolean autoSprint;
-    private static boolean fpsHud;
-    private static boolean coordinatesHud;
-    private static boolean arrayListHud = true;
-
-    private static int brightness = 16;
-    private static int zoomFov = 30;
-    private static boolean omniSprint;
-    private static boolean fpsHudRight;
-    private static boolean coordinatesHudRight;
-    private static int themeIndex;
-
+    private static boolean fullBright, zoom, autoSprint, fpsHud, coordinatesHud;
+    private static boolean arrayListHud = true, chinaHat, aspectRatio, crosshair, freeLook;
+    private static int brightness = 16, zoomFov = 30;
+    private static boolean omniSprint, fpsHudRight, coordinatesHudRight;
+    private static int themeIndex, aspectRatioIndex, crosshairStyle;
+    private static float freeLookYaw, freeLookPitch;
+    private static final double[] ASPECT_RATIOS = {16.0 / 9.0, 4.0 / 3.0, 5.0 / 4.0, 21.0 / 9.0};
+    private static final String[] ASPECT_RATIO_NAMES = {"16:9", "4:3", "5:4", "21:9"};
+    private static final String[] CROSSHAIR_STYLE_NAMES = {"PLUS", "DOT", "CIRCLE"};
     private static final int[] THEME_START_COLORS = {
             0xFF80B9FF, 0xFF29C58B, 0xFFEA66AC, 0xFF8268D7,
             0xFF7959D7, 0xFF16B99A, 0xFF5BAEEA
@@ -42,65 +36,52 @@ public final class ClientModules {
             0xFF7251E8, 0xFF0C9B72, 0xFF55C3DC, 0xFFF0AFCB,
             0xFFEAA2C6, 0xFF45E86B, 0xFFBD46EA
     };
-
     private static int savedFov = 70;
     private static boolean zoomApplied;
-
     private static final String[] MODULE_NAMES = {
-            "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList"
+            "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList",
+            "ChinaHat", "AspectRatio", "Crosshair", "FreeLook"
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
-    private static final Path CONFIG_FILE = FabricLoader.getInstance()
-            .getConfigDir().resolve("nexus-client.properties");
+    private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("nexus-client.properties");
 
-    static {
-        for (String name : MODULE_NAMES) BINDS.put(name, 0);
-    }
-
+    static { for (String name : MODULE_NAMES) BINDS.put(name, 0); }
     private ClientModules() {}
 
     public static void load(Minecraft client) {
         Properties p = new Properties();
         if (Files.exists(CONFIG_FILE)) {
-            try (InputStream input = Files.newInputStream(CONFIG_FILE)) {
-                p.load(input);
-            } catch (IOException ignored) {
-                // Keep defaults if the file cannot be read.
-            }
+            try (InputStream input = Files.newInputStream(CONFIG_FILE)) { p.load(input); }
+            catch (IOException ignored) { }
         }
-
         fullBright = Boolean.parseBoolean(p.getProperty("fullBright", "false"));
         zoom = Boolean.parseBoolean(p.getProperty("zoom", "false"));
         autoSprint = Boolean.parseBoolean(p.getProperty("autoSprint", "false"));
         fpsHud = Boolean.parseBoolean(p.getProperty("fpsHud", "false"));
         coordinatesHud = Boolean.parseBoolean(p.getProperty("coordinatesHud", "false"));
         arrayListHud = Boolean.parseBoolean(p.getProperty("arrayListHud", "true"));
+        chinaHat = Boolean.parseBoolean(p.getProperty("chinaHat", "false"));
+        aspectRatio = Boolean.parseBoolean(p.getProperty("aspectRatio", "false"));
+        crosshair = Boolean.parseBoolean(p.getProperty("crosshair", "false"));
         brightness = clamp(parseInt(p.getProperty("brightness"), 16), 1, 16);
         zoomFov = clamp(parseInt(p.getProperty("zoomFov"), 30), 10, 70);
         omniSprint = Boolean.parseBoolean(p.getProperty("omniSprint", "false"));
         fpsHudRight = Boolean.parseBoolean(p.getProperty("fpsHudRight", "false"));
         coordinatesHudRight = Boolean.parseBoolean(p.getProperty("coordinatesHudRight", "false"));
         themeIndex = clamp(parseInt(p.getProperty("themeIndex"), 0), 0, 6);
-
-        for (String name : MODULE_NAMES) {
-            BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
-        }
-
+        aspectRatioIndex = clamp(parseInt(p.getProperty("aspectRatioIndex"), 0), 0, 3);
+        crosshairStyle = clamp(parseInt(p.getProperty("crosshairStyle"), 0), 0, 2);
+        freeLook = false;
+        for (String name : MODULE_NAMES) BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
         if (zoom) savedFov = client.options.fov().get();
     }
 
     private static int parseInt(String value, int fallback) {
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException ignored) {
-            return fallback;
-        }
+        try { return Integer.parseInt(value); } catch (NumberFormatException ignored) { return fallback; }
     }
-
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
-    }
+    private static int clamp(int value, int min, int max) { return Math.max(min, Math.min(max, value)); }
+    private static float clamp(float value, float min, float max) { return Math.max(min, Math.min(max, value)); }
 
     private static void save() {
         Properties p = new Properties();
@@ -110,24 +91,22 @@ public final class ClientModules {
         p.setProperty("fpsHud", Boolean.toString(fpsHud));
         p.setProperty("coordinatesHud", Boolean.toString(coordinatesHud));
         p.setProperty("arrayListHud", Boolean.toString(arrayListHud));
+        p.setProperty("chinaHat", Boolean.toString(chinaHat));
+        p.setProperty("aspectRatio", Boolean.toString(aspectRatio));
+        p.setProperty("crosshair", Boolean.toString(crosshair));
         p.setProperty("brightness", Integer.toString(brightness));
         p.setProperty("zoomFov", Integer.toString(zoomFov));
         p.setProperty("omniSprint", Boolean.toString(omniSprint));
         p.setProperty("fpsHudRight", Boolean.toString(fpsHudRight));
         p.setProperty("coordinatesHudRight", Boolean.toString(coordinatesHudRight));
         p.setProperty("themeIndex", Integer.toString(themeIndex));
-        for (String name : MODULE_NAMES) {
-            p.setProperty("bind." + name, Integer.toString(getBind(name)));
-        }
-
+        p.setProperty("aspectRatioIndex", Integer.toString(aspectRatioIndex));
+        p.setProperty("crosshairStyle", Integer.toString(crosshairStyle));
+        for (String name : MODULE_NAMES) p.setProperty("bind." + name, Integer.toString(getBind(name)));
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
-            try (OutputStream output = Files.newOutputStream(CONFIG_FILE)) {
-                p.store(output, "NEXUS Client settings");
-            }
-        } catch (IOException ignored) {
-            // A settings write failure should not interrupt the game.
-        }
+            try (OutputStream output = Files.newOutputStream(CONFIG_FILE)) { p.store(output, "NEXUS Client settings"); }
+        } catch (IOException ignored) { }
     }
 
     public static boolean isEnabled(String name) {
@@ -138,6 +117,10 @@ public final class ClientModules {
             case "FPS" -> fpsHud;
             case "Coordinates" -> coordinatesHud;
             case "ArrayList" -> arrayListHud;
+            case "ChinaHat" -> chinaHat;
+            case "AspectRatio" -> aspectRatio;
+            case "Crosshair" -> crosshair;
+            case "FreeLook" -> freeLook;
             default -> false;
         };
     }
@@ -151,22 +134,29 @@ public final class ClientModules {
                     savedFov = client.options.fov().get();
                     zoomApplied = true;
                     client.options.fov().set(zoomFov);
-                } else if (!zoom && zoomApplied) {
-                    restoreFov(client);
-                }
+                } else if (!zoom && zoomApplied) restoreFov(client);
             }
             case "AutoSprint" -> autoSprint = !autoSprint;
             case "FPS" -> fpsHud = !fpsHud;
             case "Coordinates" -> coordinatesHud = !coordinatesHud;
             case "ArrayList" -> arrayListHud = !arrayListHud;
+            case "ChinaHat" -> chinaHat = !chinaHat;
+            case "AspectRatio" -> aspectRatio = !aspectRatio;
+            case "Crosshair" -> crosshair = !crosshair;
+            case "FreeLook" -> {
+                if (!freeLook) {
+                    if (client.player != null) {
+                        freeLookYaw = client.player.getYRot();
+                        freeLookPitch = client.player.getXRot();
+                    }
+                    freeLook = true;
+                } else freeLook = false;
+            }
         }
         save();
     }
 
-    public static int getBind(String name) {
-        return BINDS.getOrDefault(name, 0);
-    }
-
+    public static int getBind(String name) { return BINDS.getOrDefault(name, 0); }
     public static String getBindName(String name) {
         int key = getBind(name);
         if (key == 0) return "NONE";
@@ -180,30 +170,19 @@ public final class ClientModules {
             case GLFW.GLFW_KEY_RIGHT_CONTROL -> "R-CTRL";
             case GLFW.GLFW_KEY_LEFT_ALT -> "L-ALT";
             case GLFW.GLFW_KEY_RIGHT_ALT -> "R-ALT";
-            case GLFW.GLFW_KEY_F1 -> "F1";
-            case GLFW.GLFW_KEY_F2 -> "F2";
-            case GLFW.GLFW_KEY_F3 -> "F3";
-            case GLFW.GLFW_KEY_F4 -> "F4";
-            case GLFW.GLFW_KEY_F5 -> "F5";
-            case GLFW.GLFW_KEY_F6 -> "F6";
-            case GLFW.GLFW_KEY_F7 -> "F7";
-            case GLFW.GLFW_KEY_F8 -> "F8";
-            case GLFW.GLFW_KEY_F9 -> "F9";
-            case GLFW.GLFW_KEY_F10 -> "F10";
-            case GLFW.GLFW_KEY_F11 -> "F11";
-            case GLFW.GLFW_KEY_F12 -> "F12";
+            case GLFW.GLFW_KEY_F1 -> "F1"; case GLFW.GLFW_KEY_F2 -> "F2";
+            case GLFW.GLFW_KEY_F3 -> "F3"; case GLFW.GLFW_KEY_F4 -> "F4";
+            case GLFW.GLFW_KEY_F5 -> "F5"; case GLFW.GLFW_KEY_F6 -> "F6";
+            case GLFW.GLFW_KEY_F7 -> "F7"; case GLFW.GLFW_KEY_F8 -> "F8";
+            case GLFW.GLFW_KEY_F9 -> "F9"; case GLFW.GLFW_KEY_F10 -> "F10";
+            case GLFW.GLFW_KEY_F11 -> "F11"; case GLFW.GLFW_KEY_F12 -> "F12";
             default -> "KEY " + key;
         };
     }
-
     public static void setBind(String name, int key) {
         if (!BINDS.containsKey(name)) return;
         int safeKey = key == GLFW.GLFW_KEY_RIGHT_SHIFT ? 0 : Math.max(0, key);
-        for (String other : MODULE_NAMES) {
-            if (!other.equals(name) && getBind(other) == safeKey && safeKey != 0) {
-                BINDS.put(other, 0);
-            }
-        }
+        for (String other : MODULE_NAMES) if (!other.equals(name) && getBind(other) == safeKey && safeKey != 0) BINDS.put(other, 0);
         BINDS.put(name, safeKey);
         HELD_BINDS.remove(safeKey);
         save();
@@ -211,50 +190,47 @@ public final class ClientModules {
 
     public static List<String> getEnabledModules() {
         List<String> enabled = new ArrayList<>();
-        for (String name : new String[]{"FullBright", "Zoom", "AutoSprint"}) {
+        for (String name : new String[]{"FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio", "Crosshair", "FreeLook"})
             if (isEnabled(name)) enabled.add(name);
-        }
         return enabled;
     }
 
     public static int getBrightness() { return brightness; }
     public static int getZoomFov() { return zoomFov; }
     public static boolean isOmniSprint() { return omniSprint; }
-    public static boolean isHudRight(String module) {
-        return module.equals("FPS") ? fpsHudRight : coordinatesHudRight;
-    }
-
+    public static boolean isHudRight(String module) { return module.equals("FPS") ? fpsHudRight : coordinatesHudRight; }
     public static int getThemeIndex() { return themeIndex; }
     public static int getThemeStartColor() { return THEME_START_COLORS[themeIndex]; }
     public static int getThemeEndColor() { return THEME_END_COLORS[themeIndex]; }
-    public static int getThemeStartColor(int index) {
-        return THEME_START_COLORS[clamp(index, 0, THEME_START_COLORS.length - 1)];
-    }
-    public static int getThemeEndColor(int index) {
-        return THEME_END_COLORS[clamp(index, 0, THEME_END_COLORS.length - 1)];
+    public static int getThemeStartColor(int index) { return THEME_START_COLORS[clamp(index, 0, 6)]; }
+    public static int getThemeEndColor(int index) { return THEME_END_COLORS[clamp(index, 0, 6)]; }
+    public static void setThemeIndex(int index) { themeIndex = clamp(index, 0, 6); save(); }
+
+    public static String getAspectRatioName() { return ASPECT_RATIO_NAMES[aspectRatioIndex]; }
+    public static double getAspectRatio() { return ASPECT_RATIOS[aspectRatioIndex]; }
+    public static void cycleAspectRatio() { aspectRatioIndex = (aspectRatioIndex + 1) % ASPECT_RATIOS.length; save(); }
+    public static int getCrosshairStyle() { return crosshairStyle; }
+    public static String getCrosshairStyleName() { return CROSSHAIR_STYLE_NAMES[crosshairStyle]; }
+    public static void cycleCrosshairStyle() { crosshairStyle = (crosshairStyle + 1) % CROSSHAIR_STYLE_NAMES.length; save(); }
+    public static float getFreeLookYaw() { return freeLookYaw; }
+    public static float getFreeLookPitch() { return freeLookPitch; }
+
+    public static void updateFreeLook(double deltaX, double deltaY, Minecraft client) {
+        if (!freeLook || client.player == null) return;
+        double sensitivity = client.options.sensitivity().get();
+        double scaled = sensitivity * 0.6 + 0.2;
+        scaled = scaled * scaled * scaled * 8.0 * 0.15;
+        freeLookYaw += (float)(deltaX * scaled);
+        freeLookPitch = clamp(freeLookPitch + (float)(deltaY * scaled), -89.0F, 89.0F);
     }
 
-    public static void setThemeIndex(int index) {
-        themeIndex = clamp(index, 0, THEME_START_COLORS.length - 1);
-        save();
-    }
-
-    public static void setBrightness(int value, Minecraft client) {
-        brightness = clamp(value, 1, 16);
-        save();
-    }
-
+    public static void setBrightness(int value, Minecraft client) { brightness = clamp(value, 1, 16); save(); }
     public static void setZoomFov(int value, Minecraft client) {
         zoomFov = clamp(value, 10, 70);
         if (zoom && zoomApplied) client.options.fov().set(zoomFov);
         save();
     }
-
-    public static void toggleSprintMode() {
-        omniSprint = !omniSprint;
-        save();
-    }
-
+    public static void toggleSprintMode() { omniSprint = !omniSprint; save(); }
     public static void toggleHudSide(String module) {
         if (module.equals("FPS")) fpsHudRight = !fpsHudRight;
         if (module.equals("Coordinates")) coordinatesHudRight = !coordinatesHudRight;
@@ -270,38 +246,29 @@ public final class ClientModules {
             if (down && !wasDown) {
                 HELD_BINDS.add(key);
                 if (client.screen == null && client.player != null) toggle(name, client);
-            } else if (!down) {
-                HELD_BINDS.remove(key);
-            }
+            } else if (!down) HELD_BINDS.remove(key);
         }
     }
 
     public static void tick(Minecraft client) {
         handleBinds(client);
-
         if (client.player == null) {
             if (zoomApplied) restoreFov(client);
+            freeLook = false;
             return;
         }
-
         if (zoom && !zoomApplied) {
             savedFov = client.options.fov().get();
             zoomApplied = true;
             client.options.fov().set(zoomFov);
         } else if (zoom && zoomApplied && client.options.fov().get() != zoomFov) {
             client.options.fov().set(zoomFov);
-        } else if (!zoom && zoomApplied) {
-            restoreFov(client);
-        }
+        } else if (!zoom && zoomApplied) restoreFov(client);
 
         LocalPlayer player = client.player;
-        boolean moving = omniSprint
-                ? (player.zza != 0.0F || player.xxa != 0.0F)
-                : player.zza > 0.0F;
-        if (autoSprint && player.isAlive() && player.getFoodData().getFoodLevel() > 6
-                && moving && !player.isCrouching()) {
+        boolean moving = omniSprint ? (player.zza != 0.0F || player.xxa != 0.0F) : player.zza > 0.0F;
+        if (autoSprint && player.isAlive() && player.getFoodData().getFoodLevel() > 6 && moving && !player.isCrouching())
             player.setSprinting(true);
-        }
     }
 
     private static void restoreFov(Minecraft client) {
