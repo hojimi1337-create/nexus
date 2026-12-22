@@ -83,18 +83,18 @@ public final class NexusScreen extends Screen {
         openProgress = Math.min(1.0F, openProgress + frameTime * 7.0F);
         float eased = 1.0F - (float)Math.pow(1.0F - openProgress, 3.0F);
 
-        g.pose().pushPose();
-        g.pose().translate(0.0, (1.0F - eased) * 7.0F, 0.0);
+        g.pose().pushMatrix();
+        g.pose().translate(0.0F, (1.0F - eased) * 7.0F);
         g.fill(0, 0, width, height, withAlpha(0x50000000, (int)(0x50 * eased)));
         renderTopBar(g);
 
         for (int i = 0; i < COLUMNS.length; i++) {
-            g.pose().pushPose();
+            g.pose().pushMatrix();
             float stagger = (1.0F - eased) * (18.0F - i * 1.6F);
-            g.pose().translate(0.0, stagger, 0.0);
+            g.pose().translate(0.0F, stagger);
             renderColumn(g, i, columnX(i), panelY, columnWidth, panelHeight,
                     mouseX, mouseY, frameTime);
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
 
         if (bindingModule != null) {
@@ -106,7 +106,7 @@ public final class NexusScreen extends Screen {
             g.fill(x, y, x + 3, y + 25, ClientModules.getThemeEndColor());
             g.drawString(font, prompt, x + 11, y + 9, 0xFFF2F0F6, false);
         }
-        g.pose().popPose();
+        g.pose().popMatrix();
     }
 
     private void renderTopBar(GuiGraphics g) {
