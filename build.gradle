@@ -1,10 +1,6 @@
 plugins {
-    id 'net.fabricmc.fabric-loom-remap' version '1.16.1'
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.+'
     id 'maven-publish'
-}
-
-repositories {
-    maven { url = "https://api.modrinth.com/maven" }
 }
 
 version = project.mod_version
@@ -16,10 +12,7 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    // Bundled LGPL-3.0-or-later account switcher for Minecraft 1.21.11.
-    include modImplementation("maven.modrinth:cudtvDnd:YUbSyjUy")
 }
-
 
 processResources {
     inputs.property "version", project.version

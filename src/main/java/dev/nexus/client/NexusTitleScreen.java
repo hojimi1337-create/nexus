@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import ru.vidtu.ias.screen.AccountScreen;
+import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
 
 public final class NexusTitleScreen extends Screen {
     private static final Identifier LOGO = Identifier.fromNamespaceAndPath(
@@ -76,9 +76,10 @@ public final class NexusTitleScreen extends Screen {
                 iconSize, 40, Component.literal("≡"), false,
                 () -> this.minecraft.setScreen(new AccessibilityOptionsScreen(this, this.minecraft.options))));
 
-        this.addRenderableWidget(new NexusLogoMenuButton(
+        this.addRenderableWidget(new NexusMenuButton(
                 iconStartX + (iconSize + iconGap) * 3, iconY, iconSize, 40,
-                () -> this.minecraft.setScreen(new AccountScreen(this))));
+                Component.literal("i"), false,
+                () -> this.minecraft.setScreen(new CreditsAndAttributionScreen(this))));
 
         this.addRenderableWidget(new NexusMenuButton(iconStartX + (iconSize + iconGap) * 4, iconY,
                 iconSize, 40, Component.literal("↪"), false,
@@ -187,44 +188,6 @@ public final class NexusTitleScreen extends Screen {
                     this.getY() + (this.getHeight() - 8) / 2,
                     this.featured ? 0xFFE5D9FF : (hover ? 0xFFF5F2FB : 0xFF9D9AA7),
                     false);
-        }
-
-        @Override
-        public void onPress(InputWithModifiers input) {
-            this.action.run();
-        }
-
-        @Override
-        protected void updateWidgetNarration(NarrationElementOutput output) {
-            this.defaultButtonNarrationText(output);
-        }
-    }
-
-    private static final class NexusLogoMenuButton extends AbstractButton {
-        private final Runnable action;
-
-        private NexusLogoMenuButton(int x, int y, int width, int height, Runnable action) {
-            super(x, y, width, height, Component.literal("Аккаунты"));
-            this.action = action;
-        }
-
-        @Override
-        protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            boolean hover = this.isHovered || this.isFocused();
-            drawRounded(graphics, this.getX(), this.getY(), this.getWidth(),
-                    this.getHeight(), 8, hover ? 0xFF302A43 : 0xB91A1B24);
-
-            if (hover) {
-                graphics.fill(this.getX() + 8, this.getY() + 8,
-                        this.getX() + 10, this.getY() + this.getHeight() - 8,
-                        0xFF9B78FF);
-            }
-
-            int logoSize = 25;
-            int logoX = this.getX() + (this.getWidth() - logoSize) / 2;
-            int logoY = this.getY() + (this.getHeight() - logoSize) / 2;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO,
-                    logoX, logoY, 0.0F, 0.0F, logoSize, logoSize, 128, 128);
         }
 
         @Override

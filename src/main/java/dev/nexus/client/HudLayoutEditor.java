@@ -1,7 +1,11 @@
 package dev.nexus.client;
 
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+
 import java.util.List;
 import java.util.Locale;
 
@@ -13,6 +17,28 @@ public final class HudLayoutEditor {
     private static int originX, originY;
 
     private HudLayoutEditor() {}
+
+    public static void register() {
+        ScreenEvents.BEFORE_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (!(screen instanceof ChatScreen)) return;
+
+            // These are Fabric's per-screen callbacks; no interface mixins are needed.
+            ScreenMouseEvents.allowMouseClick(screen).register((target, event) ->
+                    !mouseClicked(event.x(), event.y(), event.button()));
+
+            ScreenMouseEvents.allowMouseDrag(screen).register((target, event, deltaX, deltaY) ->
+                    !mouseDragged(event.x(), event.y(), event.button()));
+
+            ScreenMouseEvents.allowMouseRelease(screen).register((target, event) ->
+                    !mouseReleased(event.button()));
+
+            ScreenMouseEvents.allowMouseScroll(screen).register((target, mouseX, mouseY, horizontal, vertical) ->
+                    !mouseScrolled(mouseX, mouseY, vertical));
+
+            ScreenEvents.afterRender(screen).register((target, graphics, mouseX, mouseY, tickDelta) ->
+                    render(graphics, client));
+        });
+    }
 
     public static boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0) return false;

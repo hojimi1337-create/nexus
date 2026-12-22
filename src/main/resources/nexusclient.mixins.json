@@ -17,10 +17,7 @@
     "HitColorMixin",
     "ItemPhysicMixin",
     "NexusTitleScreenMixin",
-    "HandPositionMixin",
-    "ChatHudOverlayMixin",
-    "ContainerEventHandlerHudEditorMixin",
-    "ChatScreenHudEditorMixin"
+    "HandPositionMixin"
   ],
   "injectors": {
     "defaultRequire": 1
