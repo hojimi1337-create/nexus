@@ -1,5 +1,6 @@
 package dev.nexus.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -11,6 +12,13 @@ public final class NexusScreen extends Screen {
     private static final int PANEL_WIDTH = 560;
     private static final int PANEL_HEIGHT = 330;
     private static final String[] CATEGORIES = {"Visuals", "HUD", "Movement", "Render", "Settings"};
+    private static final String[][] MODULES = {
+            {"FullBright", "Zoom"},
+            {},
+            {"AutoSprint"},
+            {},
+            {}
+    };
     private int panelX, panelY, selectedCategory;
     private boolean positioned, dragging;
     private double dragOffsetX, dragOffsetY;
@@ -51,14 +59,33 @@ public final class NexusScreen extends Screen {
                 }
                 g.drawString(font, CATEGORIES[i], sx + 18, ry + 4, active ? 0xFFE8DDFB : 0xFFA3A6B4, false);
             }
+
             int cx = panelX + 160, cy = panelY + 76;
             g.drawString(font, CATEGORIES[selectedCategory], cx, cy, 0xFFE8E3F1, false);
-            g.drawString(font, "NEXUS CLIENT  /  WORKSPACE", cx, cy + 17, 0xFF85899B, false);
+            g.drawString(font, "CLIENT MODULES", cx, cy + 17, 0xFF85899B, false);
             g.fill(cx, cy + 40, panelX + pw - 16, cy + 41, 0xFF303340);
-            int cardBottom = Math.min(panelY + ph - 12, cy + 112);
-            if (cardBottom > cy + 54) g.fill(cx, cy + 54, panelX + pw - 16, cardBottom, 0xFF1B1E29);
-            if (cy + 69 < panelY + ph - 8)
-                g.drawString(font, "Interface foundation is ready.", cx + 13, cy + 69, 0xFFD8D3E2, false);
+
+            String[] modules = MODULES[selectedCategory];
+            if (modules.length == 0) {
+                String note = selectedCategory == 1
+                        ? "HUD modules are being prepared."
+                        : selectedCategory == 3
+                        ? "Render modules are being prepared."
+                        : "No options in this section yet.";
+                g.drawString(font, note, cx + 2, cy + 62, 0xFF9A9DAB, false);
+            } else {
+                for (int i = 0; i < modules.length; i++) {
+                    int ry = cy + 50 + i * 39;
+                    if (ry + 30 > panelY + ph - 8) break;
+                    boolean enabled = ClientModules.isEnabled(modules[i]);
+                    g.fill(cx, ry, panelX + pw - 16, ry + 32, 0xFF1B1E29);
+                    g.drawString(font, modules[i], cx + 11, ry + 8, 0xFFE3DFEA, false);
+                    int bx = panelX + pw - 76;
+                    g.fill(bx, ry + 7, bx + 49, ry + 25, enabled ? 0xFF554078 : 0xFF343744);
+                    g.drawString(font, enabled ? "ON" : "OFF", bx + 14, ry + 12,
+                            enabled ? 0xFFF0E6FF : 0xFFB0B2BD, false);
+                }
+            }
         } else {
             g.drawString(font, "Resize game window for full GUI", panelX + 14, panelY + 76, 0xFFD8D3E2, false);
         }
@@ -67,23 +94,32 @@ public final class NexusScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mx = click.x(), my = click.y();
-        if (click.button() == 0) {
-            if (panelW() >= 380) {
-                int sx = panelX + 12, sy = panelY + 68;
-                for (int i = 0; i < CATEGORIES.length; i++) {
-                    int ry = sy + 10 + i * 38;
-                    if (mx >= sx + 7 && mx <= sx + 125 && my >= ry - 5 && my <= ry + 24) {
-                        selectedCategory = i;
-                        return true;
-                    }
+        if (click.button() == 0 && panelW() >= 380) {
+            int sx = panelX + 12, sy = panelY + 68;
+            for (int i = 0; i < CATEGORIES.length; i++) {
+                int ry = sy + 10 + i * 38;
+                if (mx >= sx + 7 && mx <= sx + 125 && my >= ry - 5 && my <= ry + 24) {
+                    selectedCategory = i;
+                    return true;
                 }
             }
-            if (mx >= panelX && mx <= panelX + panelW() && my >= panelY && my <= panelY + 55) {
-                dragging = true;
-                dragOffsetX = mx - panelX;
-                dragOffsetY = my - panelY;
-                return true;
+
+            int cx = panelX + 160, cy = panelY + 76;
+            String[] modules = MODULES[selectedCategory];
+            for (int i = 0; i < modules.length; i++) {
+                int ry = cy + 50 + i * 39;
+                if (mx >= cx && mx <= panelX + panelW() - 16 && my >= ry && my <= ry + 32) {
+                    ClientModules.toggle(modules[i], Minecraft.getInstance());
+                    return true;
+                }
             }
+        }
+        if (click.button() == 0 && mx >= panelX && mx <= panelX + panelW()
+                && my >= panelY && my <= panelY + 55) {
+            dragging = true;
+            dragOffsetX = mx - panelX;
+            dragOffsetY = my - panelY;
+            return true;
         }
         return super.mouseClicked(click, doubled);
     }
@@ -111,6 +147,10 @@ public final class NexusScreen extends Screen {
             return true;
         }
         return super.keyPressed(input);
+    }
+
+    @Override public void onClose() {
+        super.onClose();
     }
 
     @Override public boolean isPauseScreen() { return false; }
