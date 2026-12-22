@@ -17,6 +17,7 @@ dependencies {
 
 loom {
     mixin {
+        useLegacyMixinAp = true
         defaultRefmapName = "nexusclient-refmap.json"
     }
 }
