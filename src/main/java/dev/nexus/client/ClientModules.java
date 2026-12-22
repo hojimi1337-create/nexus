@@ -7,6 +7,8 @@ public final class ClientModules {
     private static boolean fullBright;
     private static boolean zoom;
     private static boolean autoSprint;
+    private static boolean fpsHud;
+    private static boolean coordinatesHud;
     private static double savedGamma = 1.0;
     private static int savedFov = 70;
     private static boolean zoomApplied;
@@ -18,6 +20,8 @@ public final class ClientModules {
             case "FullBright" -> fullBright;
             case "Zoom" -> zoom;
             case "AutoSprint" -> autoSprint;
+            case "FPS" -> fpsHud;
+            case "Coordinates" -> coordinatesHud;
             default -> false;
         };
     }
@@ -36,6 +40,8 @@ public final class ClientModules {
             }
             case "Zoom" -> zoom = !zoom;
             case "AutoSprint" -> autoSprint = !autoSprint;
+            case "FPS" -> fpsHud = !fpsHud;
+            case "Coordinates" -> coordinatesHud = !coordinatesHud;
         }
     }
 
