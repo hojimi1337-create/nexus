@@ -2,7 +2,7 @@ name: Build NEXUS VISUAL
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "master", "fix/crash-guard-c2d3ee9"]
     tags: ["v*"]
   workflow_dispatch:
 
