@@ -2,8 +2,10 @@ name: Build NEXUS VISUAL
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "master", "repair/hud-editor-stable-mixins"]
     tags: ["v*"]
+  pull_request:
+    branches: ["main", "master"]
   workflow_dispatch:
 
 permissions:
