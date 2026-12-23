@@ -33,6 +33,7 @@ public final class NexusClient implements ClientModInitializer {
         });
 
         ClientModules.load(Minecraft.getInstance());
+        HudLayoutEditor.register();
         NexusHud.register();
         NexusWorldRender.register();
         NexusVisualEffects.register();
