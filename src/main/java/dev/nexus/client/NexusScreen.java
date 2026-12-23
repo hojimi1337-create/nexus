@@ -22,7 +22,7 @@ public final class NexusScreen extends Screen {
             {"FullBright", "Zoom", "FreeLook"},
             {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
                     "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles"},
+                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect"},
             {},
             {}
     };
@@ -31,7 +31,7 @@ public final class NexusScreen extends Screen {
             "FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
             "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect"
     };
 
     private static final String[] THEMES = {
@@ -439,6 +439,11 @@ public final class NexusScreen extends Screen {
                 drawGradient(g, x + 8, y + 83, right - x - 16, 10,
                         ClientModules.getThemeStartColor(), ClientModules.getThemeEndColor());
             }
+            case "KillEffect" -> {
+                g.drawString(font, "Effect Style", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        ClientModules.getKillEffectStyleName() + "  ·  CLICK TO CYCLE", true);
+            }
             case "TargetESP" -> {
                 g.drawString(font, "Target effect style", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
@@ -564,6 +569,7 @@ public final class NexusScreen extends Screen {
             case "HitParticles" -> "Particles on successful hits";
             case "TargetESP" -> "Effect around entity under your crosshair";
             case "WorldParticles" -> "Ambient decorative world particles";
+            case "KillEffect" -> "Visual effect when a player you hit dies";
             default -> "NEXUS VISUAL module";
         };
     }
@@ -628,6 +634,7 @@ public final class NexusScreen extends Screen {
                     case "Crosshair" -> ClientModules.cycleCrosshairStyle();
                     case "BlockOverlay" -> ClientModules.cycleBlockOverlayOpacity();
                     case "TargetESP" -> ClientModules.cycleTargetEspMode();
+            case "KillEffect" -> ClientModules.cycleKillEffectStyle();
                     case "ChinaHat" -> {
                         double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
                         ClientModules.setChinaHatSize((int)Math.round(60.0 + progress * 100.0));
