@@ -122,7 +122,7 @@ public final class NexusHud {
             int height = Math.max(1, Math.round(baseHeight * scale));
             int maxX = Math.max(0, screenWidth - width);
             int maxY = Math.max(0, screenHeight - height);
-            int defaultX = Math.max(0, screenWidth - maxWidth - 8);
+            int defaultX = Math.max(0, screenWidth - width - 8);
             result.add(new HudElementBounds("ArrayList",
                     ClientModules.getHudX("ArrayList", maxX, defaultX),
                     ClientModules.getHudY("ArrayList", maxY, 8),
