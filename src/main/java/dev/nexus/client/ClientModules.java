@@ -26,7 +26,9 @@ public final class ClientModules {
     private static boolean arrayListHud = true, chinaHat, aspectRatio, crosshair, freeLook;
     private static boolean blockOverlay, hitColor;
     private static boolean tabAnimation = true, chatAnimation = true, hotbarAnimation = true;
-    private static boolean hitBubble, itemPhysic, jumpCircles, hitParticles, targetEsp, worldParticles;
+    private static boolean hitBubble, itemPhysic, jumpCircles, hitParticles, targetEsp, worldParticles, killEffect;
+    private static int killEffectStyle;
+    private static final String[] KILL_EFFECT_STYLES = {"SHOCKWAVE", "SOUL_RISE", "BURST", "FIREWORK"};
     private static int brightness = 16, zoomFov = 30;
     private static boolean omniSprint, fpsHudRight, coordinatesHudRight;
     private static int themeIndex, aspectRatioIndex, crosshairStyle;
@@ -59,7 +61,7 @@ public final class ClientModules {
             "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList",
             "ChinaHat", "AspectRatio", "Crosshair", "FreeLook",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect"
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
@@ -104,6 +106,8 @@ public final class ClientModules {
         hitParticles = Boolean.parseBoolean(p.getProperty("hitParticles", "false"));
         targetEsp = Boolean.parseBoolean(p.getProperty("targetEsp", "false"));
         worldParticles = Boolean.parseBoolean(p.getProperty("worldParticles", "false"));
+        killEffect = Boolean.parseBoolean(p.getProperty("killEffect", "false"));
+        killEffectStyle = clamp(parseInt(p.getProperty("killEffectStyle"), 0), 0, KILL_EFFECT_STYLES.length - 1);
         brightness = clamp(parseInt(p.getProperty("brightness"), 16), 1, 16);
         zoomFov = clamp(parseInt(p.getProperty("zoomFov"), 30), 10, 70);
         omniSprint = Boolean.parseBoolean(p.getProperty("omniSprint", "false"));
@@ -180,6 +184,8 @@ public final class ClientModules {
         p.setProperty("hitParticles", Boolean.toString(hitParticles));
         p.setProperty("targetEsp", Boolean.toString(targetEsp));
         p.setProperty("worldParticles", Boolean.toString(worldParticles));
+        p.setProperty("killEffect", Boolean.toString(killEffect));
+        p.setProperty("killEffectStyle", Integer.toString(killEffectStyle));
         p.setProperty("brightness", Integer.toString(brightness));
         p.setProperty("zoomFov", Integer.toString(zoomFov));
         p.setProperty("omniSprint", Boolean.toString(omniSprint));
@@ -298,6 +304,7 @@ public final class ClientModules {
             case "HitParticles" -> hitParticles;
             case "TargetESP" -> targetEsp;
             case "WorldParticles" -> worldParticles;
+            case "KillEffect" -> killEffect;
             default -> false;
         };
     }
@@ -343,6 +350,7 @@ public final class ClientModules {
             case "HitParticles" -> hitParticles = !hitParticles;
             case "TargetESP" -> targetEsp = !targetEsp;
             case "WorldParticles" -> worldParticles = !worldParticles;
+            case "KillEffect" -> killEffect = !killEffect;
         }
         save();
     }
@@ -383,7 +391,7 @@ public final class ClientModules {
         List<String> enabled = new ArrayList<>();
         for (String name : new String[]{"FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
                 "Crosshair", "FreeLook", "BlockOverlay", "HitColor",
-                "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles"})
+                "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect"})
             if (isEnabled(name)) enabled.add(name);
         return enabled;
     }
@@ -400,6 +408,12 @@ public final class ClientModules {
     public static int getParticleLimit() { return particleLimit; }
     public static void setParticleLimit(int value) {
         particleLimit = clamp(value, 80, 800);
+        save();
+    }
+    public static int getKillEffectStyle() { return killEffectStyle; }
+    public static String getKillEffectStyleName() { return KILL_EFFECT_STYLES[killEffectStyle]; }
+    public static void cycleKillEffectStyle() {
+        killEffectStyle = (killEffectStyle + 1) % KILL_EFFECT_STYLES.length;
         save();
     }
     public static int getTargetEspMode() { return targetEspMode; }
