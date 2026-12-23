@@ -132,6 +132,7 @@ public final class ClientModules {
         try { return Integer.parseInt(value); } catch (NumberFormatException ignored) { return fallback; }
     }
     private static float parseFloat(String value, float fallback) {
+        if (value == null || value.isBlank()) return fallback;
         try {
             float parsed = Float.parseFloat(value);
             return Float.isFinite(parsed) ? parsed : fallback;
