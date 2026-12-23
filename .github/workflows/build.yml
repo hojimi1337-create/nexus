@@ -2,7 +2,7 @@ name: Build NEXUS VISUAL
 
 on:
   push:
-    branches: ["main", "master", "repair/hud-editor-stable-mixins"]
+    branches: ["main", "master", "repair/hud-editor-stable-mixins", "release/0.1.1-ias-bundled"]
     tags: ["v*"]
   pull_request:
     branches: ["main", "master"]
@@ -29,8 +29,14 @@ jobs:
       - name: Verify JAR and checksum
         shell: bash
         run: |
+          set -euo pipefail
           JAR="$(find build/libs -maxdepth 1 -type f -name 'nexus-visual-*.jar' ! -name '*sources*' ! -name '*dev*' | head -n 1)"
           test -n "$JAR"
+          echo "Built: $JAR"
+          echo "--- nested dependencies ---"
+          jar tf "$JAR" | grep 'META-INF/jars' || true
+          echo "--- mod metadata ---"
+          unzip -p "$JAR" fabric.mod.json
           jar tf "$JAR" | grep -qx 'nexusclient.mixins.json'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/NexusVisualEffects.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/NexusWorldRender.class'
