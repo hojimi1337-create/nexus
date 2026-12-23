@@ -6,16 +6,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.HumanoidArm;
 
 import java.util.List;
 import java.util.Locale;
 
 public final class HudLayoutEditor {
-    private static final int PAD_WIDTH = 52, PAD_HEIGHT = 52, PANEL_WIDTH = 174, PANEL_HEIGHT = 92;
+    private static final float HAND_DRAG_PIXELS = 96.0F;
     private static String draggingHud;
-    private static boolean draggingHandPad;
+    private static HumanoidArm draggingHand;
     private static double clickMouseX, clickMouseY;
     private static int originX, originY;
+    private static float originHandX, originHandY;
+
+    private record HandHandle(HumanoidArm arm, int x, int y, int width, int height) {}
 
     private HudLayoutEditor() {}
 
@@ -41,9 +45,13 @@ public final class HudLayoutEditor {
         if (button != 0) return false;
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) return false;
-        if (insideHandPad(mouseX, mouseY)) {
-            draggingHandPad = true;
-            updateHandFromPad(mouseX, mouseY);
+        HandHandle handHandle = findHandHandle(mouseX, mouseY);
+        if (handHandle != null) {
+            draggingHand = handHandle.arm();
+            clickMouseX = mouseX;
+            clickMouseY = mouseY;
+            originHandX = ClientModules.getHandOffsetX(draggingHand);
+            originHandY = ClientModules.getHandOffsetY(draggingHand);
             return true;
         }
         List<NexusHud.HudElementBounds> bounds = NexusHud.getEditorBounds(client, true);
@@ -64,8 +72,17 @@ public final class HudLayoutEditor {
     public static boolean mouseDragged(double mouseX, double mouseY, int button) {
         if (button != 0) return false;
         Minecraft client = Minecraft.getInstance();
-        if (draggingHandPad) {
-            updateHandFromPad(mouseX, mouseY);
+        if (draggingHand != null) {
+            float x = originHandX
+                    + (float)(mouseX - clickMouseX) / HAND_DRAG_PIXELS * 0.8F;
+            float y = originHandY
+                    + (float)(mouseY - clickMouseY) / (HAND_DRAG_PIXELS * 0.75F) * 0.8F;
+            ClientModules.setHandOffsets(
+                    draggingHand,
+                    clamp(x, -0.8F, 0.8F),
+                    clamp(y, -0.8F, 0.8F),
+                    ClientModules.getHandOffsetZ(draggingHand)
+            );
             return true;
         }
         if (draggingHud != null) {
@@ -84,8 +101,8 @@ public final class HudLayoutEditor {
     }
 
     public static boolean mouseReleased(int button) {
-        if (button != 0 || (!draggingHandPad && draggingHud == null)) return false;
-        draggingHandPad = false;
+        if (button != 0 || (draggingHand == null && draggingHud == null)) return false;
+        draggingHand = null;
         draggingHud = null;
         ClientModules.saveLayout();
         return true;
@@ -103,11 +120,9 @@ public final class HudLayoutEditor {
                 return true;
             }
         }
-        if (!insideHandPad(mouseX, mouseY)) return false;
-        float step = 0.035F * Math.max(1.0F, (float)Math.abs(scrollY));
-        float z = ClientModules.getHandOffsetZ() + (scrollY > 0.0 ? step : -step);
-        ClientModules.setHandOffsets(ClientModules.getHandOffsetX(), ClientModules.getHandOffsetY(), z);
-        ClientModules.saveLayout();
+        HandHandle handHandle = findHandHandle(mouseX, mouseY);
+        if (handHandle == null) return false;
+        ClientModules.adjustHandDepth(handHandle.arm(), scrollY);
         return true;
     }
 
@@ -124,48 +139,73 @@ public final class HudLayoutEditor {
             graphics.fill(x-2,y-14,x-2+client.font.width(tag)+10,y-2,0xE5101119);
             graphics.drawString(client.font,tag,x+3,y-12,0xFFF0EDF7,false);
         }
-        renderHandPad(graphics,client,ClientModules.getThemeEndColor());
-        String hint="HUD EDITOR  ·  LMB DRAG  ·  WHEEL OVER HUD = SIZE  ·  HAND PAD = DEPTH";
+        renderHandHandles(graphics, client);
+        String hint="HUD EDITOR  ·  LMB DRAG  ·  WHEEL OVER HUD = SIZE  ·  WHEEL OVER HAND = DEPTH";
         int tw=client.font.width(hint), sw=client.getWindow().getGuiScaledWidth();
         graphics.fill((sw-tw)/2-8,8,(sw+tw)/2+8,25,0xD9101119);
         graphics.drawString(client.font,hint,(sw-tw)/2,13,0xFFEAE7F2,false);
     }
 
-    private static void renderHandPad(GuiGraphics g,Minecraft client,int accent) {
-        int sw=client.getWindow().getGuiScaledWidth(), sh=client.getWindow().getGuiScaledHeight();
-        int x=Math.max(8,sw-PANEL_WIDTH-12), y=Math.max(34,sh-PANEL_HEIGHT-30);
-        g.fill(x,y,x+PANEL_WIDTH,y+PANEL_HEIGHT,0xE710111A);
-        g.fill(x,y,x+PANEL_WIDTH,y+2,accent);
-        g.drawString(client.font,"HAND POSITION",x+8,y+7,0xFFF0EDF7,false);
-        g.drawString(client.font,"DRAG PAD  ·  WHEEL = DEPTH",x+8,y+19,0xFFAAA6B4,false);
-        int px=x+8, py=y+34, cx=px+PAD_WIDTH/2, cy=py+PAD_HEIGHT/2;
-        g.fill(px,py,px+PAD_WIDTH,py+PAD_HEIGHT,0xFF242631);
-        g.fill(cx,py+4,cx+1,py+PAD_HEIGHT-4,0xFF555563);
-        g.fill(px+4,cy,px+PAD_WIDTH-4,cy+1,0xFF555563);
-        float nx=ClientModules.getHandOffsetX()/0.8F, ny=-ClientModules.getHandOffsetY()/0.8F;
-        int kx=cx+Math.round(nx*(PAD_WIDTH/2-7)), ky=cy+Math.round(ny*(PAD_HEIGHT/2-7));
-        g.fill(kx-4,ky-4,kx+5,ky+5,0xFFF2EDF8);
-        g.fill(kx-2,ky-2,kx+3,ky+3,accent);
-        g.drawString(client.font,String.format(Locale.ROOT,"X %.2f",ClientModules.getHandOffsetX()),x+70,y+39,0xFFE5E1EC,false);
-        g.drawString(client.font,String.format(Locale.ROOT,"Y %.2f",ClientModules.getHandOffsetY()),x+70,y+51,0xFFE5E1EC,false);
-        g.drawString(client.font,String.format(Locale.ROOT,"Z %.2f",ClientModules.getHandOffsetZ()),x+70,y+63,0xFFE5E1EC,false);
-        g.drawString(client.font,"SCROLL TO MOVE",x+70,y+77,0xFF918D9B,false);
+    private static List<HandHandle> getHandHandles(Minecraft client) {
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int width = 96;
+        int height = 30;
+        int leftBaseX = screenWidth / 2 - 112;
+        int rightBaseX = screenWidth / 2 + 16;
+        int baseY = screenHeight - 58;
+
+        int leftX = leftBaseX + Math.round(
+                ClientModules.getHandOffsetX(HumanoidArm.LEFT) * HAND_DRAG_PIXELS);
+        int leftY = baseY + Math.round(
+                ClientModules.getHandOffsetY(HumanoidArm.LEFT) * HAND_DRAG_PIXELS * 0.75F);
+        int rightX = rightBaseX + Math.round(
+                ClientModules.getHandOffsetX(HumanoidArm.RIGHT) * HAND_DRAG_PIXELS);
+        int rightY = baseY + Math.round(
+                ClientModules.getHandOffsetY(HumanoidArm.RIGHT) * HAND_DRAG_PIXELS * 0.75F);
+
+        leftX = clamp(leftX, 4, Math.max(4, screenWidth - width - 4));
+        rightX = clamp(rightX, 4, Math.max(4, screenWidth - width - 4));
+        leftY = clamp(leftY, 28, Math.max(28, screenHeight - height - 4));
+        rightY = clamp(rightY, 28, Math.max(28, screenHeight - height - 4));
+
+        return List.of(
+                new HandHandle(HumanoidArm.LEFT, leftX, leftY, width, height),
+                new HandHandle(HumanoidArm.RIGHT, rightX, rightY, width, height)
+        );
     }
 
-    private static boolean insideHandPad(double mx,double my) {
-        Minecraft c=Minecraft.getInstance();
-        int x=Math.max(8,c.getWindow().getGuiScaledWidth()-PANEL_WIDTH-12)+8;
-        int y=Math.max(34,c.getWindow().getGuiScaledHeight()-PANEL_HEIGHT-30)+34;
-        return inside(mx,my,x,y,x+PAD_WIDTH,y+PAD_HEIGHT);
+    private static HandHandle findHandHandle(double mouseX, double mouseY) {
+        Minecraft client = Minecraft.getInstance();
+        List<HandHandle> handles = getHandHandles(client);
+        for (int i = handles.size() - 1; i >= 0; i--) {
+            HandHandle handle = handles.get(i);
+            if (inside(mouseX, mouseY, handle.x(), handle.y(),
+                    handle.x() + handle.width(), handle.y() + handle.height())) {
+                return handle;
+            }
+        }
+        return null;
     }
-    private static void updateHandFromPad(double mx,double my) {
-        Minecraft c=Minecraft.getInstance();
-        int x=Math.max(8,c.getWindow().getGuiScaledWidth()-PANEL_WIDTH-12)+8;
-        int y=Math.max(34,c.getWindow().getGuiScaledHeight()-PANEL_HEIGHT-30)+34;
-        float nx=(float)((mx-(x+PAD_WIDTH/2.0))/(PAD_WIDTH/2.0-7.0));
-        float ny=(float)((my-(y+PAD_HEIGHT/2.0))/(PAD_HEIGHT/2.0-7.0));
-        ClientModules.setHandOffsets(clamp(nx,-1,1)*0.8F,-clamp(ny,-1,1)*0.8F,ClientModules.getHandOffsetZ());
+
+    private static void renderHandHandles(GuiGraphics graphics, Minecraft client) {
+        for (HandHandle handle : getHandHandles(client)) {
+            boolean selected = draggingHand == handle.arm();
+            int accent = selected ? 0xFFFFE58A : ClientModules.getThemeEndColor();
+            int x = handle.x(), y = handle.y();
+            graphics.fill(x, y, x + handle.width(), y + handle.height(), 0xE710111A);
+            graphics.fill(x, y, x + handle.width(), y + 2, accent);
+            graphics.fill(x, y + handle.height() - 2, x + handle.width(), y + handle.height(), accent);
+            graphics.fill(x, y, x + 2, y + handle.height(), accent);
+            graphics.fill(x + handle.width() - 2, y, x + handle.width(), y + handle.height(), accent);
+            String label = handle.arm() == HumanoidArm.LEFT ? "LEFT HAND" : "RIGHT HAND";
+            graphics.drawString(client.font, label, x + 6, y + 6, 0xFFF0EDF7, false);
+            String depth = String.format(Locale.ROOT, "Z %.2f",
+                    ClientModules.getHandOffsetZ(handle.arm()));
+            graphics.drawString(client.font, depth, x + 6, y + 17, 0xFFAAA6B4, false);
+        }
     }
+
     private static boolean inside(double x,double y,int l,int t,int r,int b){return x>=l&&x<=r&&y>=t&&y<=b;}
     private static int clamp(int v,int min,int max){return Math.max(min,Math.min(max,v));}
     private static float clamp(float v,float min,float max){return Math.max(min,Math.min(max,v));}
