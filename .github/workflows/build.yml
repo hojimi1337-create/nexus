@@ -2,7 +2,7 @@ name: Build NEXUS VISUAL
 
 on:
   push:
-    branches: ["main", "master", "repair/hud-editor-stable-mixins", "release/0.1.1-ias-bundled"]
+    branches: ["main", "master", "repair/hud-editor-stable-mixins"]
     tags: ["v*"]
   pull_request:
     branches: ["main", "master"]
@@ -33,9 +33,6 @@ jobs:
           JAR="$(find build/libs -maxdepth 1 -type f -name 'nexus-visual-*.jar' ! -name '*sources*' ! -name '*dev*' | head -n 1)"
           test -n "$JAR"
           echo "Built: $JAR"
-          echo "--- nested dependencies ---"
-          jar tf "$JAR" | grep 'META-INF/jars' || true
-          echo "--- mod metadata ---"
           unzip -p "$JAR" fabric.mod.json
           jar tf "$JAR" | grep -qx 'nexusclient.mixins.json'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/NexusVisualEffects.class'
@@ -46,6 +43,18 @@ jobs:
           jar tf "$JAR" | grep -qx 'dev/nexus/client/HudLayoutEditor.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/HandPositionMixin.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/LightTextureMixin.class'
+          if jar tf "$JAR" | grep -q '^META-INF/jars/'; then
+            echo "Unexpected nested mod dependency found."
+            exit 1
+          fi
+          if unzip -p "$JAR" fabric.mod.json | grep -q '"ias"'; then
+            echo "IAS must not be bundled in this stable build."
+            exit 1
+          fi
+          if unzip -p "$JAR" nexusclient.mixins.json | grep -Eq 'ChatHudOverlayMixin|ContainerEventHandlerHudEditorMixin|ChatScreenHudEditorMixin'; then
+            echo "Risky screen-input mixins must not ship in this build."
+            exit 1
+          fi
           sha256sum "$JAR" > build/libs/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
