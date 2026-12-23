@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -21,7 +22,7 @@ public final class NexusHud {
                 (graphics, deltaTracker) -> {
                     Minecraft client = Minecraft.getInstance();
                     if (client.player == null || client.options.hideGui) return;
-                    boolean editing = client.screen instanceof ChatScreen;
+                    boolean editing = client.screen instanceof ChatScreen || client.screen instanceof InventoryScreen;
                     renderMovableHud(graphics, client, getEditorBounds(client, editing));
                 }
         );
@@ -41,26 +42,33 @@ public final class NexusHud {
                                          List<HudElementBounds> bounds) {
         for (HudElementBounds box : bounds) {
             switch (box.id()) {
-                case "FPS" -> drawPanel(graphics, client, "FPS",
+                case "FPS" -> drawScaledPanel(graphics, client, "FPS",
                         box.enabled() ? Integer.toString(client.getFps()) : "120",
-                        box.x(), box.y(), box.enabled());
+                        box.x(), box.y(), box.enabled(), ClientModules.getHudScale(box.id()));
                 case "Coordinates" -> {
                     var pos = client.player.blockPosition();
                     String coords = box.enabled()
                             ? pos.getX() + "  " + pos.getY() + "  " + pos.getZ()
                             : "X  Y  Z";
-                    drawPanel(graphics, client, "XYZ", coords,
-                            box.x(), box.y(), box.enabled());
+                    drawScaledPanel(graphics, client, "XYZ", coords,
+                            box.x(), box.y(), box.enabled(), ClientModules.getHudScale(box.id()));
                 }
                 case "ArrayList" -> {
                     List<String> entries = getArrayListEntries(box.enabled());
-                    int rowY = box.y();
+                    float scale = ClientModules.getHudScale(box.id());
+                    int baseWidth = 0;
+                    for (String value : entries) baseWidth = Math.max(baseWidth, client.font.width(value) + 18);
+                    graphics.pose().pushPose();
+                    graphics.pose().translate(box.x(), box.y(), 0.0F);
+                    graphics.pose().scale(scale, scale, 1.0F);
+                    int rowY = 0;
                     for (String value : entries) {
                         int rowWidth = client.font.width(value) + 18;
-                        int rowX = box.x() + box.width() - rowWidth;
+                        int rowX = baseWidth - rowWidth;
                         drawPanel(graphics, client, "", value, rowX, rowY, box.enabled());
                         rowY += 20;
                     }
+                    graphics.pose().popPose();
                 }
             }
         }
@@ -76,27 +84,31 @@ public final class NexusHud {
         boolean fpsEnabled = ClientModules.isEnabled("FPS");
         if (fpsEnabled || includeDisabled) {
             String value = fpsEnabled ? Integer.toString(client.getFps()) : "120";
-            int width = client.font.width("FPS  " + value) + 18;
+            float scale = ClientModules.getHudScale("FPS");
+            int width = Math.max(1, Math.round((client.font.width("FPS  " + value) + 18) * scale));
+            int height = Math.max(1, Math.round(18 * scale));
             int maxX = Math.max(0, screenWidth - width);
-            int maxY = Math.max(0, screenHeight - 18);
+            int maxY = Math.max(0, screenHeight - height);
             int defaultX = ClientModules.isHudRight("FPS") ? Math.max(0, maxX - 8) : 8;
             result.add(new HudElementBounds("FPS",
                     ClientModules.getHudX("FPS", maxX, defaultX),
-                    ClientModules.getHudY("FPS", maxY, 8), width, 18, fpsEnabled));
+                    ClientModules.getHudY("FPS", maxY, 8), width, height, fpsEnabled));
         }
 
         boolean coordinatesEnabled = ClientModules.isEnabled("Coordinates");
         if (coordinatesEnabled || includeDisabled) {
             String value = coordinatesEnabled ? "000  000  000" : "X  Y  Z";
-            int width = client.font.width("XYZ  " + value) + 18;
+            float scale = ClientModules.getHudScale("Coordinates");
+            int width = Math.max(1, Math.round((client.font.width("XYZ  " + value) + 18) * scale));
+            int height = Math.max(1, Math.round(18 * scale));
             int maxX = Math.max(0, screenWidth - width);
-            int maxY = Math.max(0, screenHeight - 18);
+            int maxY = Math.max(0, screenHeight - height);
             int defaultY = (fpsEnabled || includeDisabled) ? 30 : 8;
             int defaultX = ClientModules.isHudRight("Coordinates") ? Math.max(0, maxX - 8) : 8;
             result.add(new HudElementBounds("Coordinates",
                     ClientModules.getHudX("Coordinates", maxX, defaultX),
                     ClientModules.getHudY("Coordinates", maxY, defaultY),
-                    width, 18, coordinatesEnabled));
+                    width, height, coordinatesEnabled));
         }
 
         boolean arrayEnabled = ClientModules.isEnabled("ArrayList");
@@ -104,14 +116,17 @@ public final class NexusHud {
             List<String> entries = getArrayListEntries(arrayEnabled);
             int maxWidth = 0;
             for (String entry : entries) maxWidth = Math.max(maxWidth, client.font.width(entry) + 18);
-            int height = Math.max(18, entries.size() * 20);
-            int maxX = Math.max(0, screenWidth - maxWidth);
+            float scale = ClientModules.getHudScale("ArrayList");
+            int baseHeight = Math.max(18, entries.size() * 20);
+            int width = Math.max(1, Math.round(maxWidth * scale));
+            int height = Math.max(1, Math.round(baseHeight * scale));
+            int maxX = Math.max(0, screenWidth - width);
             int maxY = Math.max(0, screenHeight - height);
             int defaultX = Math.max(0, screenWidth - maxWidth - 8);
             result.add(new HudElementBounds("ArrayList",
                     ClientModules.getHudX("ArrayList", maxX, defaultX),
                     ClientModules.getHudY("ArrayList", maxY, 8),
-                    maxWidth, height, arrayEnabled));
+                    width, height, arrayEnabled));
         }
         return result;
     }
@@ -125,6 +140,16 @@ public final class NexusHud {
         }
         if (entries.isEmpty()) entries.add("NEXUS VISUAL");
         return entries;
+    }
+
+    private static void drawScaledPanel(GuiGraphics graphics, Minecraft client,
+                                          String label, String value, int x, int y,
+                                          boolean enabled, float scale) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0.0F);
+        graphics.pose().scale(scale, scale, 1.0F);
+        drawPanel(graphics, client, label, value, 0, 0, enabled);
+        graphics.pose().popPose();
     }
 
     private static void drawPanel(GuiGraphics graphics, Minecraft client,
