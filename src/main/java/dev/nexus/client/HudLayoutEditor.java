@@ -12,7 +12,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelType;
 
 import java.util.List;
-import java.util.Locale;
 
 public final class HudLayoutEditor {
     private static final float HAND_DRAG_PIXELS = 96.0F;
@@ -24,7 +23,7 @@ public final class HudLayoutEditor {
     private static float originHandX, originHandY;
 
     private record HandHandle(HumanoidArm arm, int x, int y, int width, int height,
-                              int armWidth, int unit, float depthScale) {}
+                              int armWidth, int unit) {}
 
     private HudLayoutEditor() {}
 
@@ -182,9 +181,9 @@ public final class HudLayoutEditor {
 
         return List.of(
                 new HandHandle(HumanoidArm.LEFT, leftX, leftY, leftWidth, leftHeight,
-                        armPixels, leftUnit, leftDepthScale),
+                        armPixels, leftUnit),
                 new HandHandle(HumanoidArm.RIGHT, rightX, rightY, rightWidth, rightHeight,
-                        armPixels, rightUnit, rightDepthScale)
+                        armPixels, rightUnit)
         );
     }
 
