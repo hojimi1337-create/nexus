@@ -58,9 +58,9 @@ public final class NexusHud {
                     float scale = ClientModules.getHudScale(box.id());
                     int baseWidth = 0;
                     for (String value : entries) baseWidth = Math.max(baseWidth, client.font.width(value) + 18);
-                    graphics.pose().pushPose();
-                    graphics.pose().translate(box.x(), box.y(), 0.0F);
-                    graphics.pose().scale(scale, scale, 1.0F);
+                    graphics.pose().pushMatrix();
+                    graphics.pose().translate(box.x(), box.y());
+                    graphics.pose().scale(scale, scale);
                     int rowY = 0;
                     for (String value : entries) {
                         int rowWidth = client.font.width(value) + 18;
@@ -68,7 +68,7 @@ public final class NexusHud {
                         drawPanel(graphics, client, "", value, rowX, rowY, box.enabled());
                         rowY += 20;
                     }
-                    graphics.pose().popPose();
+                    graphics.pose().popMatrix();
                 }
             }
         }
@@ -145,19 +145,29 @@ public final class NexusHud {
     private static void drawScaledPanel(GuiGraphics graphics, Minecraft client,
                                           String label, String value, int x, int y,
                                           boolean enabled, float scale) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0F);
-        graphics.pose().scale(scale, scale, 1.0F);
-        drawPanel(graphics, client, label, value, 0, 0, enabled);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
+        int rawWidth = client.font.width(label.isEmpty() ? value : label + "  " + value) + 18;
+        boolean rightSide = x + rawWidth * scale / 2.0F > client.getWindow().getGuiScaledWidth() / 2.0F;
+        drawPanel(graphics, client, label, value, 0, 0, enabled, rightSide);
+        graphics.pose().popMatrix();
     }
 
     private static void drawPanel(GuiGraphics graphics, Minecraft client,
                                   String label, String value, int x, int y, boolean enabled) {
         String text = label.isEmpty() ? value : label + "  " + value;
         int width = client.font.width(text) + 18;
-        int height = 18;
         boolean rightSide = x + width / 2 > client.getWindow().getGuiScaledWidth() / 2;
+        drawPanel(graphics, client, label, value, x, y, enabled, rightSide);
+    }
+
+    private static void drawPanel(GuiGraphics graphics, Minecraft client,
+                                  String label, String value, int x, int y,
+                                  boolean enabled, boolean rightSide) {
+        String text = label.isEmpty() ? value : label + "  " + value;
+        int width = client.font.width(text) + 18;
+        int height = 18;
         graphics.fill(x, y, x + width, y + height, enabled ? 0xB910121B : 0x7510121B);
         int accent = withAlpha(ClientModules.getThemeEndColor(), enabled ? 255 : 100);
         if (rightSide) graphics.fill(x + width - 2, y, x + width, y + height, accent);
