@@ -2,6 +2,7 @@ package dev.nexus.client;
 
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.math.Axis;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -40,14 +41,15 @@ public final class NexusWorldRender {
                             .withVertexShader("core/position_color")
                             .withFragmentShader("core/position_color")
                             .withCull(false)
-                            .withDepthWrite(true)
+                            .withBlend(BlendFunction.TRANSLUCENT)
+                            .withDepthWrite(false)
                             .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
                             .build()
             );
 
     private static final RenderType CHINA_HAT_RENDER_TYPE =
             RenderTypeInvoker.nexus$create(
-                    "nexus_china_hat_solid",
+                    "nexus_china_hat_translucent",
                     RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
             );
 
@@ -184,6 +186,21 @@ public final class NexusWorldRender {
                     playerPosition.z - cameraPosition.z
             );
 
+            // Darken the player's head while China Hat is active. The shell is
+            // slightly expanded to sit over the skin surface without z-fighting.
+            matrices.pushPose();
+            try {
+                matrices.translate(0.0, player.getBbHeight() - 0.25, 0.0);
+                matrices.mulPose(Axis.YP.rotationDegrees(-player.getYRot()));
+                Matrix4f headMatrix = matrices.last().pose();
+                VertexConsumer headShade = consumers.getBuffer(CHINA_HAT_RENDER_TYPE);
+                drawBox(headShade, headMatrix,
+                        -0.258, -0.258, -0.258,
+                         0.258,  0.258,  0.258, 0x88000000);
+            } finally {
+                matrices.popPose();
+            }
+
             Matrix4f matrix = matrices.last().pose();
             VertexConsumer hat = consumers.getBuffer(CHINA_HAT_RENDER_TYPE);
 
@@ -192,11 +209,11 @@ public final class NexusWorldRender {
             final float brimY = 0.015F;
             final float peakY = 0.51F * hatScale;
 
-            // Fully opaque surface: the hat must cover the head behind its cone.
-            // Depth writes are enabled so later geometry cannot leak through the hat.
-            final int peakColor = 0xFF5FE0A5;
-            final int edgeColor = 0xFF13A876;
-            final int rimColor = 0xFF14805F;
+            // Keep the hat translucent. A separate dark tint is drawn over the head
+            // first, so the skin does not visually overpower the cone surface.
+            final int peakColor = 0x985FE0A5;
+            final int edgeColor = 0x9413A876;
+            final int rimColor = 0xA014805F;
 
             // One continuous cone surface. Each quad is a triangle (last vertex
             // repeats the peak) so the outline stays perfectly circular and smooth.
