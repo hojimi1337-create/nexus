@@ -1,50 +1,43 @@
 package dev.nexus.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
-import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
 
 public final class NexusTitleScreen extends Screen {
     private static final Identifier LOGO = Identifier.fromNamespaceAndPath(
             NexusClient.MOD_ID, "textures/gui/nexus_logo.png");
 
     public NexusTitleScreen() {
-        super(Component.literal("NEXUS VISUAL"));
+        super(Component.literal("NEXUS CLIENT"));
     }
 
     @Override
     protected void init() {
-        int buttonWidth = Math.min(500, this.width - 40);
-        int buttonHeight = 44;
-        int gap = 10;
-        int startY = Math.max(130, Math.round(this.height * 0.35F));
-        if (startY + buttonHeight * 3 + gap * 2 > this.height - 110) {
-            startY = Math.max(100, this.height / 2 - 75);
-        }
+        int buttonWidth = Math.min(410, Math.max(220, Math.round(this.width * 0.43F)));
+        int buttonHeight = Math.max(38, Math.min(46, Math.round(this.height * 0.047F)));
+        int gap = Math.max(7, Math.round(buttonHeight * 0.34F));
         int x = (this.width - buttonWidth) / 2;
+        int startY = Math.round(this.height * 0.41F);
 
         this.addRenderableWidget(new NexusMenuButton(
                 x, startY, buttonWidth, buttonHeight,
-                Component.literal("◉   Одиночная игра"), false,
+                Component.literal("singleplayer"),
                 () -> this.minecraft.setScreen(new SelectWorldScreen(this))));
 
         this.addRenderableWidget(new NexusMenuButton(
                 x, startY + buttonHeight + gap, buttonWidth, buttonHeight,
-                Component.literal("↔   Сетевая игра"), false,
+                Component.literal("multiplayer"),
                 () -> {
                     Screen multiplayer = this.minecraft.options.skipMultiplayerWarning
                             ? new JoinMultiplayerScreen(this)
@@ -54,71 +47,67 @@ public final class NexusTitleScreen extends Screen {
 
         this.addRenderableWidget(new NexusMenuButton(
                 x, startY + (buttonHeight + gap) * 2, buttonWidth, buttonHeight,
-                Component.literal("▣   Магазин"), true,
-                () -> this.minecraft.setScreen(new StoreScreen(this))));
-
-        int iconSize = 42;
-        int iconGap = 10;
-        int iconCount = 5;
-        int iconStartX = (this.width - (iconCount * iconSize + (iconCount - 1) * iconGap)) / 2;
-        int iconY = startY + (buttonHeight + gap) * 3 + 48;
-
-        this.addRenderableWidget(new NexusMenuButton(iconStartX, iconY, iconSize, 40,
-                Component.literal("⚙"), false,
+                Component.literal("options"),
                 () -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options))));
 
-        this.addRenderableWidget(new NexusMenuButton(iconStartX + (iconSize + iconGap), iconY,
-                iconSize, 40, Component.literal("文"), false,
-                () -> this.minecraft.setScreen(new LanguageSelectScreen(
-                        this, this.minecraft.options, this.minecraft.getLanguageManager()))));
-
-        this.addRenderableWidget(new NexusMenuButton(iconStartX + (iconSize + iconGap) * 2, iconY,
-                iconSize, 40, Component.literal("≡"), false,
-                () -> this.minecraft.setScreen(new AccessibilityOptionsScreen(this, this.minecraft.options))));
-
+        int exitHeight = Math.max(34, Math.min(42, Math.round(this.height * 0.043F)));
         this.addRenderableWidget(new NexusMenuButton(
-                iconStartX + (iconSize + iconGap) * 3, iconY, iconSize, 40,
-                Component.literal("i"), false,
-                () -> this.minecraft.setScreen(new CreditsAndAttributionScreen(this))));
-
-        this.addRenderableWidget(new NexusMenuButton(iconStartX + (iconSize + iconGap) * 4, iconY,
-                iconSize, 40, Component.literal("↪"), false,
+                4, this.height - exitHeight - 5, this.width - 8, exitHeight,
+                Component.literal("exit"),
                 () -> this.minecraft.stop()));
     }
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        this.renderPanorama(graphics, delta);
-        // Keep the panorama without requesting the global screen blur.
+        // The custom menu has its own static starfield; do not render the vanilla panorama.
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        // Deep graphite tint over the vanilla panorama, close to the reference.
-        graphics.fill(0, 0, this.width, this.height, 0xA7080A12);
+        graphics.fill(0, 0, this.width, this.height, 0xFF08080D);
 
-        int logoSize = 38;
-        String brand = "NEXUS VISUAL";
-        String subtitle = "VISUAL CLIENT  ·  1.21.11";
+        // A restrained purple-black vignette and a subtle oversized brand mark.
+        graphics.fill(0, 0, this.width, this.height, 0x180C0718);
+        int markSize = Math.min(this.height * 2, this.width);
+        int markX = this.width - markSize / 2;
+        int markY = Math.max(8, this.height / 16);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO,
+                markX, markY, 0.0F, 0.0F, markSize, markSize, 128, 128);
+        graphics.fill(0, 0, this.width, this.height, 0xE808080D);
+
+        // Deterministic little cross-shaped stars, so they do not flicker between frames.
+        for (int i = 0; i < 76; i++) {
+            int sx = Math.floorMod(i * 193 + i * i * 17 + 41, Math.max(1, this.width));
+            int sy = Math.floorMod(i * 127 + i * i * 29 + 13, Math.max(1, this.height));
+            int size = 1 + (i % 5 == 0 ? 2 : (i % 3 == 0 ? 1 : 0));
+            int color = i % 4 == 0 ? 0xFF777681 : 0xFF55545E;
+            graphics.fill(sx - size, sy, sx + size + 1, sy + 1, color);
+            graphics.fill(sx, sy - size, sx + 1, sy + size + 1, color);
+            if (size >= 3) {
+                graphics.fill(sx - 1, sy - 1, sx + 2, sy + 2, 0xFF777681);
+            }
+        }
+
+        // Logo lockup.
+        int logoHeight = Math.max(66, Math.min(112, Math.round(this.height * 0.145F)));
+        int logoWidth = logoHeight;
+        String brand = "NEXUS";
+        String subtitle = "C  L  I  E  N  T";
         int brandWidth = this.font.width(brand);
-        int totalWidth = logoSize + 13 + brandWidth;
-        int logoX = (this.width - totalWidth) / 2;
-        int logoY = Math.max(42, Math.round(this.height * 0.235F));
+        int subtitleWidth = this.font.width(subtitle);
+        int textWidth = Math.max(brandWidth, subtitleWidth);
+        int lockupWidth = logoWidth + 24 + textWidth;
+        int lockupX = (this.width - lockupWidth) / 2;
+        int logoY = Math.max(22, Math.round(this.height * 0.145F));
 
         graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO,
-                logoX, logoY, 0.0F, 0.0F, logoSize, logoSize, 128, 128);
-        graphics.drawString(this.font, brand, logoX + logoSize + 13,
-                logoY + 7, 0xFFF7F5FB, false);
-        graphics.drawString(this.font, subtitle, logoX + logoSize + 13,
-                logoY + 23, 0xFF85818F, false);
+                lockupX, logoY, 0.0F, 0.0F, logoWidth, logoHeight, 128, 128);
+        graphics.drawString(this.font, brand, lockupX + logoWidth + 20,
+                logoY + Math.round(logoHeight * 0.16F), 0xFFF4F2F8, false);
+        graphics.drawString(this.font, subtitle, lockupX + logoWidth + 22,
+                logoY + Math.round(logoHeight * 0.69F), 0xFF9864F4, false);
 
         super.render(graphics, mouseX, mouseY, delta);
-
-        graphics.drawString(this.font, "NEXUS VISUAL  ·  FABRIC 1.21.11",
-                16, this.height - 22, 0xFF777582, false);
-        graphics.drawString(this.font, "CLIENT BUILD 0.1.0",
-                this.width - this.font.width("CLIENT BUILD 0.1.0") - 16,
-                this.height - 22, 0xFF777582, false);
     }
 
     @Override
@@ -144,7 +133,7 @@ public final class NexusTitleScreen extends Screen {
         graphics.fill(x + width - r, y + r, x + width, y + height - r, color);
         for (int row = 0; row < r; row++) {
             double dy = r - row - 0.5;
-            int inset = (int)Math.ceil(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
+            int inset = (int) Math.ceil(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
             graphics.fill(x + inset, y + row, x + width - inset, y + row + 1, color);
             graphics.fill(x + inset, y + height - 1 - row,
                     x + width - inset, y + height - row, color);
@@ -153,41 +142,32 @@ public final class NexusTitleScreen extends Screen {
 
     private static final class NexusMenuButton extends AbstractButton {
         private final Runnable action;
-        private final boolean featured;
 
         private NexusMenuButton(int x, int y, int width, int height,
-                                Component label, boolean featured, Runnable action) {
+                                Component label, Runnable action) {
             super(x, y, width, height, label);
-            this.featured = featured;
             this.action = action;
         }
 
         @Override
         protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
             boolean hover = this.isHovered || this.isFocused();
-            int background = this.featured
-                    ? (hover ? 0xFF49338E : 0xFF30215F)
-                    : (hover ? 0xD9282934 : 0xB91A1B24);
-            drawRounded(graphics, this.getX(), this.getY(), this.getWidth(),
-                    this.getHeight(), 8, background);
+            int x = this.getX();
+            int y = this.getY();
+            int w = this.getWidth();
+            int h = this.getHeight();
 
-            if (this.featured) {
-                graphics.fill(this.getX() + 10, this.getY() + 7,
-                        this.getX() + 12, this.getY() + this.getHeight() - 7,
-                        0xFF9B78FF);
-            } else if (hover) {
-                graphics.fill(this.getX() + 10, this.getY() + 8,
-                        this.getX() + 12, this.getY() + this.getHeight() - 8,
-                        0xFF8060D8);
-            }
+            drawRounded(graphics, x, y, w, h, 9,
+                    hover ? 0xFF393941 : 0xFF29292F);
+            drawRounded(graphics, x + 3, y + 3, w - 6, h - 6, 7,
+                    hover ? 0xFF17171D : 0xFF101014);
 
             String label = this.getMessage().getString();
             int labelWidth = Minecraft.getInstance().font.width(label);
             graphics.drawString(Minecraft.getInstance().font, label,
-                    this.getX() + (this.getWidth() - labelWidth) / 2,
-                    this.getY() + (this.getHeight() - 8) / 2,
-                    this.featured ? 0xFFE5D9FF : (hover ? 0xFFF5F2FB : 0xFF9D9AA7),
-                    false);
+                    x + (w - labelWidth) / 2,
+                    y + (h - 8) / 2,
+                    hover ? 0xFFFFFFFF : 0xFFE0DEE5, false);
         }
 
         @Override
@@ -199,47 +179,5 @@ public final class NexusTitleScreen extends Screen {
         protected void updateWidgetNarration(NarrationElementOutput output) {
             this.defaultButtonNarrationText(output);
         }
-    }
-
-    private static final class StoreScreen extends Screen {
-        private final Screen parent;
-
-        private StoreScreen(Screen parent) {
-            super(Component.literal("NEXUS VISUAL STORE"));
-            this.parent = parent;
-        }
-
-        @Override
-        protected void init() {
-            int width = Math.min(300, this.width - 32);
-            this.addRenderableWidget(new NexusMenuButton(
-                    (this.width - width) / 2, this.height / 2 + 46,
-                    width, 42, Component.literal("НАЗАД"), false,
-                    () -> this.minecraft.setScreen(this.parent)));
-        }
-
-        @Override
-        public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            this.renderPanorama(graphics, delta);
-            // Do not request the global menu blur here: Minecraft 1.21.11
-            // can already apply it once per frame for the active screen.
-        }
-
-        @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            graphics.fill(0, 0, this.width, this.height, 0xAD080A12);
-            String title = "МАГАЗИН NEXUS VISUAL";
-            String info = "Магазин будет доступен в одном из следующих обновлений.";
-            graphics.drawString(this.font, title,
-                    (this.width - this.font.width(title)) / 2,
-                    this.height / 2 - 25, 0xFFF4F0FA, false);
-            graphics.drawString(this.font, info,
-                    (this.width - this.font.width(info)) / 2,
-                    this.height / 2 + 3, 0xFF96929F, false);
-            super.render(graphics, mouseX, mouseY, delta);
-        }
-
-        @Override public boolean isPauseScreen() { return false; }
-        @Override public boolean shouldCloseOnEsc() { return false; }
     }
 }
