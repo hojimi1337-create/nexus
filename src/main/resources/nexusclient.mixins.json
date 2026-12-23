@@ -17,7 +17,10 @@
     "HitColorMixin",
     "ItemPhysicMixin",
     "NexusTitleScreenMixin",
-    "HandPositionMixin"
+    "HandPositionMixin",
+    "ScreenEffectRendererMixin",
+    "WeatherEffectRendererMixin",
+    "NoRenderParticlesMixin"
   ],
   "injectors": { "defaultRequire": 0 }
 }
