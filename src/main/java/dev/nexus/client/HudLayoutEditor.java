@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 import java.util.List;
 import java.util.Locale;
@@ -20,7 +21,7 @@ public final class HudLayoutEditor {
 
     public static void register() {
         ScreenEvents.BEFORE_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (!(screen instanceof ChatScreen)) return;
+            if (!(screen instanceof ChatScreen) && !(screen instanceof InventoryScreen)) return;
 
             // Prefer Fabric's per-screen callbacks over mixins on core screen interfaces.
             ScreenMouseEvents.allowMouseClick(screen).register((target, event) ->
@@ -91,7 +92,18 @@ public final class HudLayoutEditor {
     }
 
     public static boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
-        if (!insideHandPad(mouseX, mouseY) || scrollY == 0.0) return false;
+        if (scrollY == 0.0) return false;
+        Minecraft client = Minecraft.getInstance();
+        List<NexusHud.HudElementBounds> bounds = NexusHud.getEditorBounds(client, true);
+        for (int i = bounds.size() - 1; i >= 0; i--) {
+            NexusHud.HudElementBounds box = bounds.get(i);
+            if (inside(mouseX, mouseY, box.x(), box.y(),
+                    box.x() + box.width(), box.y() + box.height())) {
+                ClientModules.adjustHudScale(box.id(), scrollY);
+                return true;
+            }
+        }
+        if (!insideHandPad(mouseX, mouseY)) return false;
         float step = 0.035F * Math.max(1.0F, (float)Math.abs(scrollY));
         float z = ClientModules.getHandOffsetZ() + (scrollY > 0.0 ? step : -step);
         ClientModules.setHandOffsets(ClientModules.getHandOffsetX(), ClientModules.getHandOffsetY(), z);
@@ -113,7 +125,7 @@ public final class HudLayoutEditor {
             graphics.drawString(client.font,tag,x+3,y-12,0xFFF0EDF7,false);
         }
         renderHandPad(graphics,client,ClientModules.getThemeEndColor());
-        String hint="HUD EDITOR  ·  LMB DRAG  ·  WHEEL OVER HAND PAD = DEPTH";
+        String hint="HUD EDITOR  ·  LMB DRAG  ·  WHEEL OVER HUD = SIZE  ·  HAND PAD = DEPTH";
         int tw=client.font.width(hint), sw=client.getWindow().getGuiScaledWidth();
         graphics.fill((sw-tw)/2-8,8,(sw+tw)/2+8,25,0xD9101119);
         graphics.drawString(client.font,hint,(sw-tw)/2,13,0xFFEAE7F2,false);
