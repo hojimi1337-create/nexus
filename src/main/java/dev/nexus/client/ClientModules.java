@@ -5,6 +5,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Entity;
 import org.lwjgl.glfw.GLFW;
 import java.io.IOException;
@@ -66,9 +67,8 @@ public final class ClientModules {
     private static final Map<String, Float> HUD_POS_X = new HashMap<>();
     private static final Map<String, Float> HUD_POS_Y = new HashMap<>();
     private static final Map<String, Float> HUD_SCALE = new HashMap<>();
-    private static float handOffsetX;
-    private static float handOffsetY;
-    private static float handOffsetZ;
+    private static float leftHandOffsetX, leftHandOffsetY, leftHandOffsetZ;
+    private static float rightHandOffsetX, rightHandOffsetY, rightHandOffsetZ;
     private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("nexus-client.properties");
 
     static { for (String name : MODULE_NAMES) BINDS.put(name, 0); }
@@ -123,9 +123,16 @@ public final class ClientModules {
             if (y != null) HUD_POS_Y.put(name, clamp(parseFloat(y, 0.0F), 0.0F, 1.0F));
             if (scale != null) HUD_SCALE.put(name, clamp(parseFloat(scale, 1.0F), 0.5F, 2.5F));
         }
-        handOffsetX = clamp(parseFloat(p.getProperty("hand.offset.x"), 0.0F), -0.8F, 0.8F);
-        handOffsetY = clamp(parseFloat(p.getProperty("hand.offset.y"), 0.0F), -0.8F, 0.8F);
-        handOffsetZ = clamp(parseFloat(p.getProperty("hand.offset.z"), 0.0F), -0.6F, 0.6F);
+        // Migrate the former shared hand offsets into both hands when per-hand values are absent.
+        float legacyHandX = parseFloat(p.getProperty("hand.offset.x"), 0.0F);
+        float legacyHandY = parseFloat(p.getProperty("hand.offset.y"), 0.0F);
+        float legacyHandZ = parseFloat(p.getProperty("hand.offset.z"), 0.0F);
+        leftHandOffsetX = clamp(parseFloat(p.getProperty("hand.left.x"), legacyHandX), -0.8F, 0.8F);
+        leftHandOffsetY = clamp(parseFloat(p.getProperty("hand.left.y"), legacyHandY), -0.8F, 0.8F);
+        leftHandOffsetZ = clamp(parseFloat(p.getProperty("hand.left.z"), legacyHandZ), -0.6F, 0.6F);
+        rightHandOffsetX = clamp(parseFloat(p.getProperty("hand.right.x"), legacyHandX), -0.8F, 0.8F);
+        rightHandOffsetY = clamp(parseFloat(p.getProperty("hand.right.y"), legacyHandY), -0.8F, 0.8F);
+        rightHandOffsetZ = clamp(parseFloat(p.getProperty("hand.right.z"), legacyHandZ), -0.6F, 0.6F);
         freeLook = false;
         freeLookPerspectiveSaved = false;
         for (String name : MODULE_NAMES) BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
@@ -186,9 +193,12 @@ public final class ClientModules {
             if (HUD_POS_Y.containsKey(name)) p.setProperty("hud." + name + ".y", Float.toString(HUD_POS_Y.get(name)));
             p.setProperty("hud." + name + ".scale", Float.toString(getHudScale(name)));
         }
-        p.setProperty("hand.offset.x", Float.toString(handOffsetX));
-        p.setProperty("hand.offset.y", Float.toString(handOffsetY));
-        p.setProperty("hand.offset.z", Float.toString(handOffsetZ));
+        p.setProperty("hand.left.x", Float.toString(leftHandOffsetX));
+        p.setProperty("hand.left.y", Float.toString(leftHandOffsetY));
+        p.setProperty("hand.left.z", Float.toString(leftHandOffsetZ));
+        p.setProperty("hand.right.x", Float.toString(rightHandOffsetX));
+        p.setProperty("hand.right.y", Float.toString(rightHandOffsetY));
+        p.setProperty("hand.right.z", Float.toString(rightHandOffsetZ));
         for (String name : MODULE_NAMES) p.setProperty("bind." + name, Integer.toString(getBind(name)));
         try {
             Files.createDirectories(CONFIG_FILE.getParent());
@@ -229,14 +239,34 @@ public final class ClientModules {
         save();
     }
 
-    public static float getHandOffsetX() { return handOffsetX; }
-    public static float getHandOffsetY() { return handOffsetY; }
-    public static float getHandOffsetZ() { return handOffsetZ; }
+    public static float getHandOffsetX(HumanoidArm arm) {
+        return arm == HumanoidArm.LEFT ? leftHandOffsetX : rightHandOffsetX;
+    }
+    public static float getHandOffsetY(HumanoidArm arm) {
+        return arm == HumanoidArm.LEFT ? leftHandOffsetY : rightHandOffsetY;
+    }
+    public static float getHandOffsetZ(HumanoidArm arm) {
+        return arm == HumanoidArm.LEFT ? leftHandOffsetZ : rightHandOffsetZ;
+    }
 
-    public static void setHandOffsets(float x, float y, float z) {
-        handOffsetX = clamp(x, -0.8F, 0.8F);
-        handOffsetY = clamp(y, -0.8F, 0.8F);
-        handOffsetZ = clamp(z, -0.6F, 0.6F);
+    public static void setHandOffsets(HumanoidArm arm, float x, float y, float z) {
+        if (arm == HumanoidArm.LEFT) {
+            leftHandOffsetX = clamp(x, -0.8F, 0.8F);
+            leftHandOffsetY = clamp(y, -0.8F, 0.8F);
+            leftHandOffsetZ = clamp(z, -0.6F, 0.6F);
+        } else {
+            rightHandOffsetX = clamp(x, -0.8F, 0.8F);
+            rightHandOffsetY = clamp(y, -0.8F, 0.8F);
+            rightHandOffsetZ = clamp(z, -0.6F, 0.6F);
+        }
+    }
+
+    public static void adjustHandDepth(HumanoidArm arm, double scrollY) {
+        if (scrollY == 0.0) return;
+        int steps = Math.max(1, Math.min(5, (int)Math.ceil(Math.abs(scrollY))));
+        float z = getHandOffsetZ(arm) + (scrollY > 0.0 ? 0.035F : -0.035F) * steps;
+        setHandOffsets(arm, getHandOffsetX(arm), getHandOffsetY(arm), z);
+        save();
     }
 
     public static void saveLayout() {
