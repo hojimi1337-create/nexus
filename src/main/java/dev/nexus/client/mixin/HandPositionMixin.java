@@ -15,7 +15,7 @@ public abstract class HandPositionMixin {
     @Inject(
             method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V",
             at = @At("HEAD"),
-            require = 1
+            require = 0
     )
     private void nexus$pushHandOffset(float frameInterp, PoseStack poseStack,
                                       SubmitNodeCollector submitNodeCollector, LocalPlayer player,
@@ -28,7 +28,7 @@ public abstract class HandPositionMixin {
     @Inject(
             method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V",
             at = @At("RETURN"),
-            require = 1
+            require = 0
     )
     private void nexus$popHandOffset(float frameInterp, PoseStack poseStack,
                                      SubmitNodeCollector submitNodeCollector, LocalPlayer player,
