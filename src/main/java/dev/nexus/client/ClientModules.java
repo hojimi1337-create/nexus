@@ -65,6 +65,7 @@ public final class ClientModules {
     private static final String[] HUD_POSITION_NAMES = {"FPS", "Coordinates", "ArrayList"};
     private static final Map<String, Float> HUD_POS_X = new HashMap<>();
     private static final Map<String, Float> HUD_POS_Y = new HashMap<>();
+    private static final Map<String, Float> HUD_SCALE = new HashMap<>();
     private static float handOffsetX;
     private static float handOffsetY;
     private static float handOffsetZ;
@@ -113,11 +114,14 @@ public final class ClientModules {
         crosshairStyle = clamp(parseInt(p.getProperty("crosshairStyle"), 0), 0, 2);
         HUD_POS_X.clear();
         HUD_POS_Y.clear();
+        HUD_SCALE.clear();
         for (String name : HUD_POSITION_NAMES) {
             String x = p.getProperty("hud." + name + ".x");
             String y = p.getProperty("hud." + name + ".y");
+            String scale = p.getProperty("hud." + name + ".scale");
             if (x != null) HUD_POS_X.put(name, clamp(parseFloat(x, 0.0F), 0.0F, 1.0F));
             if (y != null) HUD_POS_Y.put(name, clamp(parseFloat(y, 0.0F), 0.0F, 1.0F));
+            if (scale != null) HUD_SCALE.put(name, clamp(parseFloat(scale, 1.0F), 0.5F, 2.5F));
         }
         handOffsetX = clamp(parseFloat(p.getProperty("hand.offset.x"), 0.0F), -0.8F, 0.8F);
         handOffsetY = clamp(parseFloat(p.getProperty("hand.offset.y"), 0.0F), -0.8F, 0.8F);
@@ -180,6 +184,7 @@ public final class ClientModules {
         for (String name : HUD_POSITION_NAMES) {
             if (HUD_POS_X.containsKey(name)) p.setProperty("hud." + name + ".x", Float.toString(HUD_POS_X.get(name)));
             if (HUD_POS_Y.containsKey(name)) p.setProperty("hud." + name + ".y", Float.toString(HUD_POS_Y.get(name)));
+            p.setProperty("hud." + name + ".scale", Float.toString(getHudScale(name)));
         }
         p.setProperty("hand.offset.x", Float.toString(handOffsetX));
         p.setProperty("hand.offset.y", Float.toString(handOffsetY));
@@ -209,6 +214,19 @@ public final class ClientModules {
         if (!"FPS".equals(name) && !"Coordinates".equals(name) && !"ArrayList".equals(name)) return;
         HUD_POS_X.put(name, maxX <= 0 ? 0.0F : clamp(x / (float)maxX, 0.0F, 1.0F));
         HUD_POS_Y.put(name, maxY <= 0 ? 0.0F : clamp(y / (float)maxY, 0.0F, 1.0F));
+    }
+
+    public static float getHudScale(String name) {
+        return clamp(HUD_SCALE.getOrDefault(name, 1.0F), 0.5F, 2.5F);
+    }
+
+    public static void adjustHudScale(String name, double scrollY) {
+        if (!"FPS".equals(name) && !"Coordinates".equals(name) && !"ArrayList".equals(name)) return;
+        if (scrollY == 0.0) return;
+        int steps = Math.max(1, Math.min(5, (int)Math.ceil(Math.abs(scrollY))));
+        float change = 0.1F * steps * (scrollY > 0.0 ? 1.0F : -1.0F);
+        HUD_SCALE.put(name, clamp(getHudScale(name) + change, 0.5F, 2.5F));
+        save();
     }
 
     public static float getHandOffsetX() { return handOffsetX; }
