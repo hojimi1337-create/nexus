@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -67,7 +68,7 @@ public final class NexusVisualEffects {
                 Entity target = pending.target;
                 if (now - pending.startedAt > 4_000_000_000L) {
                     it.remove();
-                } else if (target.isDeadOrDying() || target.isRemoved()) {
+                } else if ((target instanceof LivingEntity living && living.isDeadOrDying()) || target.isRemoved()) {
                     Vec3 playerPos = player.position();
                     if (playerPos.distanceToSqr(pending.position) <= 64.0 * 64.0) {
                         spawnKillEffect(pending.position, ClientModules.getKillEffectStyle());
