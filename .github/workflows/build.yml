@@ -2,7 +2,7 @@ name: Build NEXUS VISUAL
 
 on:
   push:
-    branches: ["main", "master", "repair/hud-editor-stable-mixins"]
+    branches: ["main", "master", "repair/hud-editor-stable-mixins", "release/0.1.1-ias-bundled"]
     tags: ["v*"]
   pull_request:
     branches: ["main", "master"]
@@ -40,6 +40,8 @@ jobs:
           jar tf "$JAR" | grep -qx 'dev/nexus/client/HudLayoutEditor.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/HandPositionMixin.class'
           jar tf "$JAR" | grep -qx 'dev/nexus/client/mixin/LightTextureMixin.class'
+          jar tf "$JAR" | grep -q '^META-INF/jars/.*\.jar$'
+          unzip -p "$JAR" fabric.mod.json | grep -q '"ias": ">=9.0.6"'
           sha256sum "$JAR" > build/libs/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
