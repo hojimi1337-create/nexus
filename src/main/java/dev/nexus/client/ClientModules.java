@@ -27,6 +27,7 @@ public final class ClientModules {
     private static boolean blockOverlay, hitColor;
     private static boolean tabAnimation = true, chatAnimation = true, hotbarAnimation = true;
     private static boolean hitBubble, itemPhysic, jumpCircles, hitParticles, targetEsp, worldParticles, killEffect;
+    private static boolean noRender, noRenderFire = true, noRenderWeather = true, noRenderParticles = true;
     private static int killEffectStyle;
     private static final String[] KILL_EFFECT_STYLES = {"SHOCKWAVE", "SOUL_RISE", "BURST", "FIREWORK"};
     private static int brightness = 16, zoomFov = 30;
@@ -61,7 +62,7 @@ public final class ClientModules {
             "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList",
             "ChinaHat", "AspectRatio", "Crosshair", "FreeLook",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender"
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
@@ -107,6 +108,10 @@ public final class ClientModules {
         targetEsp = Boolean.parseBoolean(p.getProperty("targetEsp", "false"));
         worldParticles = Boolean.parseBoolean(p.getProperty("worldParticles", "false"));
         killEffect = Boolean.parseBoolean(p.getProperty("killEffect", "false"));
+        noRender = Boolean.parseBoolean(p.getProperty("noRender", "false"));
+        noRenderFire = Boolean.parseBoolean(p.getProperty("noRenderFire", "true"));
+        noRenderWeather = Boolean.parseBoolean(p.getProperty("noRenderWeather", "true"));
+        noRenderParticles = Boolean.parseBoolean(p.getProperty("noRenderParticles", "true"));
         killEffectStyle = clamp(parseInt(p.getProperty("killEffectStyle"), 0), 0, KILL_EFFECT_STYLES.length - 1);
         brightness = clamp(parseInt(p.getProperty("brightness"), 16), 1, 16);
         zoomFov = clamp(parseInt(p.getProperty("zoomFov"), 30), 10, 70);
@@ -185,6 +190,10 @@ public final class ClientModules {
         p.setProperty("targetEsp", Boolean.toString(targetEsp));
         p.setProperty("worldParticles", Boolean.toString(worldParticles));
         p.setProperty("killEffect", Boolean.toString(killEffect));
+        p.setProperty("noRender", Boolean.toString(noRender));
+        p.setProperty("noRenderFire", Boolean.toString(noRenderFire));
+        p.setProperty("noRenderWeather", Boolean.toString(noRenderWeather));
+        p.setProperty("noRenderParticles", Boolean.toString(noRenderParticles));
         p.setProperty("killEffectStyle", Integer.toString(killEffectStyle));
         p.setProperty("brightness", Integer.toString(brightness));
         p.setProperty("zoomFov", Integer.toString(zoomFov));
@@ -305,6 +314,7 @@ public final class ClientModules {
             case "TargetESP" -> targetEsp;
             case "WorldParticles" -> worldParticles;
             case "KillEffect" -> killEffect;
+            case "NoRender" -> noRender;
             default -> false;
         };
     }
@@ -351,6 +361,7 @@ public final class ClientModules {
             case "TargetESP" -> targetEsp = !targetEsp;
             case "WorldParticles" -> worldParticles = !worldParticles;
             case "KillEffect" -> killEffect = !killEffect;
+            case "NoRender" -> noRender = !noRender;
         }
         save();
     }
@@ -391,7 +402,7 @@ public final class ClientModules {
         List<String> enabled = new ArrayList<>();
         for (String name : new String[]{"FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
                 "Crosshair", "FreeLook", "BlockOverlay", "HitColor",
-                "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect"})
+                "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender"})
             if (isEnabled(name)) enabled.add(name);
         return enabled;
     }
@@ -409,6 +420,26 @@ public final class ClientModules {
     public static void setParticleLimit(int value) {
         particleLimit = clamp(value, 80, 800);
         save();
+    }
+    public static boolean isNoRenderFire() { return noRender && noRenderFire; }
+    public static boolean isNoRenderWeather() { return noRender && noRenderWeather; }
+    public static boolean isNoRenderParticles() { return noRender && noRenderParticles; }
+    public static void toggleNoRenderOption(int option) {
+        switch (option) {
+            case 0 -> noRenderFire = !noRenderFire;
+            case 1 -> noRenderWeather = !noRenderWeather;
+            case 2 -> noRenderParticles = !noRenderParticles;
+            default -> { return; }
+        }
+        save();
+    }
+    public static boolean isNoRenderOptionEnabled(int option) {
+        return switch (option) {
+            case 0 -> noRenderFire;
+            case 1 -> noRenderWeather;
+            case 2 -> noRenderParticles;
+            default -> false;
+        };
     }
     public static int getKillEffectStyle() { return killEffectStyle; }
     public static String getKillEffectStyleName() { return KILL_EFFECT_STYLES[killEffectStyle]; }
