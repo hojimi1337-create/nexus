@@ -129,10 +129,10 @@ public final class ClientModules {
         float legacyHandZ = parseFloat(p.getProperty("hand.offset.z"), 0.0F);
         leftHandOffsetX = clamp(parseFloat(p.getProperty("hand.left.x"), legacyHandX), -0.8F, 0.8F);
         leftHandOffsetY = clamp(parseFloat(p.getProperty("hand.left.y"), legacyHandY), -0.8F, 0.8F);
-        leftHandOffsetZ = clamp(parseFloat(p.getProperty("hand.left.z"), legacyHandZ), -0.6F, 0.6F);
+        leftHandOffsetZ = clamp(parseFloat(p.getProperty("hand.left.z"), legacyHandZ), -3.0F, 0.8F);
         rightHandOffsetX = clamp(parseFloat(p.getProperty("hand.right.x"), legacyHandX), -0.8F, 0.8F);
         rightHandOffsetY = clamp(parseFloat(p.getProperty("hand.right.y"), legacyHandY), -0.8F, 0.8F);
-        rightHandOffsetZ = clamp(parseFloat(p.getProperty("hand.right.z"), legacyHandZ), -0.6F, 0.6F);
+        rightHandOffsetZ = clamp(parseFloat(p.getProperty("hand.right.z"), legacyHandZ), -3.0F, 0.8F);
         freeLook = false;
         freeLookPerspectiveSaved = false;
         for (String name : MODULE_NAMES) BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
@@ -253,18 +253,20 @@ public final class ClientModules {
         if (arm == HumanoidArm.LEFT) {
             leftHandOffsetX = clamp(x, -0.8F, 0.8F);
             leftHandOffsetY = clamp(y, -0.8F, 0.8F);
-            leftHandOffsetZ = clamp(z, -0.6F, 0.6F);
+            leftHandOffsetZ = clamp(z, -3.0F, 0.8F);
         } else {
             rightHandOffsetX = clamp(x, -0.8F, 0.8F);
             rightHandOffsetY = clamp(y, -0.8F, 0.8F);
-            rightHandOffsetZ = clamp(z, -0.6F, 0.6F);
+            rightHandOffsetZ = clamp(z, -3.0F, 0.8F);
         }
     }
 
     public static void adjustHandDepth(HumanoidArm arm, double scrollY) {
         if (scrollY == 0.0) return;
         int steps = Math.max(1, Math.min(5, (int)Math.ceil(Math.abs(scrollY))));
-        float z = getHandOffsetZ(arm) + (scrollY > 0.0 ? 0.035F : -0.035F) * steps;
+        // In first-person coordinates, negative Z moves the hand farther from the camera.
+        // Wheel up moves farther away; wheel down brings it closer.
+        float z = getHandOffsetZ(arm) + (scrollY > 0.0 ? -0.12F : 0.12F) * steps;
         setHandOffsets(arm, getHandOffsetX(arm), getHandOffsetY(arm), z);
         save();
     }
