@@ -22,7 +22,7 @@ public final class NexusScreen extends Screen {
             {"FullBright", "Zoom", "FreeLook"},
             {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
                     "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect"},
+                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender"},
             {},
             {}
     };
@@ -31,7 +31,7 @@ public final class NexusScreen extends Screen {
             "FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
             "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender"
     };
 
     private static final String[] THEMES = {
@@ -444,6 +444,16 @@ public final class NexusScreen extends Screen {
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getKillEffectStyleName() + "  ·  CLICK TO CYCLE", true);
             }
+            case "NoRender" -> {
+                String[] labels = {"Fire overlay", "Weather", "Particles"};
+                for (int i = 0; i < labels.length; i++) {
+                    int rowY = y + 10 + i * 34;
+                    g.drawString(font, labels[i], x + 8, rowY + 7, 0xFFE7E3EB, false);
+                    drawPill(g, right - 58, rowY, 50, 25,
+                            ClientModules.isNoRenderOptionEnabled(i) ? "ON" : "OFF",
+                            ClientModules.isNoRenderOptionEnabled(i));
+                }
+            }
             case "TargetESP" -> {
                 g.drawString(font, "Target effect style", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
@@ -570,6 +580,7 @@ public final class NexusScreen extends Screen {
             case "TargetESP" -> "Effect around entity under your crosshair";
             case "WorldParticles" -> "Ambient decorative world particles";
             case "KillEffect" -> "Visual effect when a player you hit dies";
+            case "NoRender" -> "Hide selected visual overlays and effects";
             default -> "NEXUS VISUAL module";
         };
     }
@@ -616,6 +627,11 @@ public final class NexusScreen extends Screen {
             }
 
             if (click.button() == 0 && inside(mx, my, left, panelY + 211, right, panelY + 327)) {
+                if ("NoRender".equals(selectedModule)) {
+                    int option = Math.max(0, Math.min(2, (int)((my - (panelY + 211)) / 34.0)));
+                    ClientModules.toggleNoRenderOption(option);
+                    return true;
+                }
                 switch (selectedModule) {
                     case "FullBright" -> {
                         double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
