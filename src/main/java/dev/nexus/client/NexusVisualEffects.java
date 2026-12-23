@@ -10,13 +10,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public final class NexusVisualEffects {
@@ -31,6 +34,8 @@ public final class NexusVisualEffects {
 
     private static final List<EffectParticle> PARTICLES = new ArrayList<>();
     private static final List<JumpRing> JUMP_RINGS = new ArrayList<>();
+    private static final List<KillRing> KILL_RINGS = new ArrayList<>();
+    private static final Map<Integer, PendingKill> PENDING_KILLS = new HashMap<>();
     private static boolean previousGrounded = true;
     private static long lastWorldSpawnTick = -1L;
 
@@ -45,12 +50,32 @@ public final class NexusVisualEffects {
             previousGrounded = true;
             PARTICLES.clear();
             JUMP_RINGS.clear();
+            KILL_RINGS.clear();
+            PENDING_KILLS.clear();
             return;
         }
 
         LocalPlayer player = client.player;
         long now = System.nanoTime();
         long tick = client.level.getGameTime();
+
+        if (!ClientModules.isEnabled("KillEffect")) {
+            PENDING_KILLS.clear();
+        } else {
+            for (Iterator<Map.Entry<Integer, PendingKill>> it = PENDING_KILLS.entrySet().iterator(); it.hasNext();) {
+                PendingKill pending = it.next().getValue();
+                Entity target = pending.target;
+                if (now - pending.startedAt > 4_000_000_000L) {
+                    it.remove();
+                } else if (target.isDeadOrDying() || target.isRemoved()) {
+                    Vec3 playerPos = player.position();
+                    if (playerPos.distanceToSqr(pending.position) <= 64.0 * 64.0) {
+                        spawnKillEffect(pending.position, ClientModules.getKillEffectStyle());
+                    }
+                    it.remove();
+                }
+            }
+        }
 
         if (ClientModules.isEnabled("JumpCircles")) {
             boolean grounded = player.onGround();
@@ -98,10 +123,17 @@ public final class NexusVisualEffects {
         for (Iterator<JumpRing> it = JUMP_RINGS.iterator(); it.hasNext();) {
             if (now - it.next().startedAt > 720_000_000L) it.remove();
         }
+        for (Iterator<KillRing> it = KILL_RINGS.iterator(); it.hasNext();) {
+            if (now - it.next().startedAt > 1_050_000_000L) it.remove();
+        }
     }
 
     public static void onHit(Entity target) {
         if (target == null || target.isRemoved()) return;
+        if (ClientModules.isEnabled("KillEffect") && target instanceof Player
+                && target != Minecraft.getInstance().player) {
+            PENDING_KILLS.put(target.getId(), new PendingKill(target, target.position(), System.nanoTime()));
+        }
         Vec3 pos = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
 
         if (ClientModules.isEnabled("HitBubble")) {
@@ -132,6 +164,33 @@ public final class NexusVisualEffects {
                                 : ClientModules.getThemeEndColor(),
                         false, false, 650_000_000L);
             }
+        }
+    }
+
+    private static void spawnKillEffect(Vec3 pos, int style) {
+        long now = System.nanoTime();
+        if (KILL_RINGS.size() >= 16) KILL_RINGS.remove(0);
+        KILL_RINGS.add(new KillRing(pos.x, pos.y + 0.035, pos.z, now, style));
+        int count = style == 3 ? 48 : 32;
+        for (int i = 0; i < count; i++) {
+            double angle = RANDOM.nextDouble() * Math.PI * 2.0;
+            double speed = style == 1 ? 0.006 + RANDOM.nextDouble() * 0.008
+                    : 0.018 + RANDOM.nextDouble() * 0.035;
+            double vx = Math.cos(angle) * speed;
+            double vz = Math.sin(angle) * speed;
+            double vy = style == 1 ? 0.018 + RANDOM.nextDouble() * 0.012
+                    : 0.012 + RANDOM.nextDouble() * 0.034;
+            if (style == 1) {
+                double spiral = i * 0.48;
+                double radius = 0.18 + (i / (double)count) * 0.55;
+                vx = Math.cos(spiral) * radius * 0.012;
+                vz = Math.sin(spiral) * radius * 0.012;
+                vy = 0.014 + RANDOM.nextDouble() * 0.012;
+            }
+            int color = (i & 1) == 0 ? ClientModules.getThemeStartColor() : ClientModules.getThemeEndColor();
+            addParticle(pos.x, pos.y + 0.35, pos.z, vx, vy, vz,
+                    0.045F + RANDOM.nextFloat() * 0.045F, color, false, false,
+                    style == 1 ? 1_450_000_000L : 900_000_000L);
         }
     }
 
@@ -174,6 +233,26 @@ public final class NexusVisualEffects {
         }
     }
 
+    private static final class PendingKill {
+        final Entity target;
+        final Vec3 position;
+        final long startedAt;
+        PendingKill(Entity target, Vec3 position, long startedAt) {
+            this.target = target;
+            this.position = position;
+            this.startedAt = startedAt;
+        }
+    }
+
+    private static final class KillRing {
+        final double x, y, z;
+        final long startedAt;
+        final int style;
+        KillRing(double x, double y, double z, long startedAt, int style) {
+            this.x=x; this.y=y; this.z=z; this.startedAt=startedAt; this.style=style;
+        }
+    }
+
     private static final class JumpRing {
         final double x, y, z;
         final long startedAt;
@@ -185,7 +264,7 @@ public final class NexusVisualEffects {
     private static void render(WorldRenderContext context) {
         boolean any = ClientModules.isEnabled("TargetESP")
                 || ClientModules.isEnabled("JumpCircles") && !JUMP_RINGS.isEmpty()
-                || !PARTICLES.isEmpty();
+                || !KILL_RINGS.isEmpty() || !PARTICLES.isEmpty();
         if (!any) return;
 
         Minecraft client = Minecraft.getInstance();
@@ -201,6 +280,7 @@ public final class NexusVisualEffects {
 
         if (ClientModules.isEnabled("TargetESP")) renderTarget(client, camera, matrices, buffer, cam);
         if (ClientModules.isEnabled("JumpCircles")) renderJumpRings(matrices, buffer, cam);
+        if (!KILL_RINGS.isEmpty()) renderKillRings(matrices, buffer, cam);
         if (!PARTICLES.isEmpty()) renderParticles(matrices, buffer, camera, cam);
     }
 
@@ -281,6 +361,31 @@ public final class NexusVisualEffects {
                 matrices.translate(ring.x - cam.x, ring.y - cam.y, ring.z - cam.z);
                 drawRing(buffer, matrices.last().pose(), radius, 0.0F,
                         0.032F * (1.0F - t * 0.45F), color, 0.0F);
+            } finally {
+                matrices.popPose();
+            }
+        }
+    }
+
+    private static void renderKillRings(PoseStack matrices, VertexConsumer buffer, Vec3 cam) {
+        long now = System.nanoTime();
+        for (KillRing ring : KILL_RINGS) {
+            float t = Math.min(1.0F, (now - ring.startedAt) / 1_050_000_000.0F);
+            float fade = 1.0F - t;
+            float radius = 0.12F + t * (ring.style == 0 ? 1.95F : 1.35F);
+            int color = withAlpha(ClientModules.getThemeEndColor(), (int)(210.0F * fade));
+            matrices.pushPose();
+            try {
+                matrices.translate(ring.x - cam.x, ring.y - cam.y, ring.z - cam.z);
+                Matrix4f m = matrices.last().pose();
+                if (ring.style != 1) {
+                    drawRing(buffer, m, radius, 0.0F, 0.045F * fade + 0.008F,
+                            color, t * 1.8F);
+                }
+                if (ring.style == 3) {
+                    drawRing(buffer, m, radius * 0.72F, 0.10F, 0.025F * fade + 0.006F,
+                            withAlpha(ClientModules.getThemeStartColor(), (int)(185.0F * fade)), -t * 2.4F);
+                }
             } finally {
                 matrices.popPose();
             }
