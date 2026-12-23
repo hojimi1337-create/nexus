@@ -40,15 +40,14 @@ public final class NexusWorldRender {
                             .withVertexShader("core/position_color")
                             .withFragmentShader("core/position_color")
                             .withCull(false)
-                            .withBlend(BlendFunction.TRANSLUCENT)
-                            .withDepthWrite(false)
+                            .withDepthWrite(true)
                             .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
                             .build()
             );
 
     private static final RenderType CHINA_HAT_RENDER_TYPE =
             RenderTypeInvoker.nexus$create(
-                    "nexus_china_hat_translucent",
+                    "nexus_china_hat_solid",
                     RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
             );
 
@@ -193,11 +192,11 @@ public final class NexusWorldRender {
             final float brimY = 0.015F;
             final float peakY = 0.51F * hatScale;
 
-            // Jade-green translucent surface, like the supplied reference.
-            // Alpha is intentionally below opaque so the player's head remains visible through it.
-            final int peakColor = 0x985FE0A5;
-            final int edgeColor = 0x9413A876;
-            final int rimColor = 0xA014805F;
+            // Fully opaque surface: the hat must cover the head behind its cone.
+            // Depth writes are enabled so later geometry cannot leak through the hat.
+            final int peakColor = 0xFF5FE0A5;
+            final int edgeColor = 0xFF13A876;
+            final int rimColor = 0xFF14805F;
 
             // One continuous cone surface. Each quad is a triangle (last vertex
             // repeats the peak) so the outline stays perfectly circular and smooth.
