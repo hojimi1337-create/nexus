@@ -22,7 +22,7 @@ public final class NexusScreen extends Screen {
             {"FullBright", "Zoom", "FreeLook"},
             {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
                     "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender"},
+                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost"},
             {},
             {}
     };
@@ -31,7 +31,7 @@ public final class NexusScreen extends Screen {
             "FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
             "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost"
     };
 
     private static final String[] THEMES = {
@@ -581,6 +581,7 @@ public final class NexusScreen extends Screen {
             case "WorldParticles" -> "Ambient decorative world particles";
             case "KillEffect" -> "Visual effect when a player you hit dies";
             case "NoRender" -> "Hide selected visual overlays and effects";
+            case "FPSBoost" -> "Reduce NEXUS visual rendering workload";
             default -> "NEXUS VISUAL module";
         };
     }
