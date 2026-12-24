@@ -111,6 +111,7 @@ public final class ClientModules {
         killEffect = Boolean.parseBoolean(p.getProperty("killEffect", "false"));
         noRender = Boolean.parseBoolean(p.getProperty("noRender", "false"));
         fpsBoost = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
+        if (fpsBoost) FpsBoostOptimizer.load(p, client);
         noRenderFire = Boolean.parseBoolean(p.getProperty("noRenderFire", "true"));
         noRenderWeather = Boolean.parseBoolean(p.getProperty("noRenderWeather", "true"));
         noRenderParticles = Boolean.parseBoolean(p.getProperty("noRenderParticles", "true"));
@@ -194,6 +195,7 @@ public final class ClientModules {
         p.setProperty("killEffect", Boolean.toString(killEffect));
         p.setProperty("noRender", Boolean.toString(noRender));
         p.setProperty("fpsBoost", Boolean.toString(fpsBoost));
+        FpsBoostOptimizer.writeTo(p);
         p.setProperty("noRenderFire", Boolean.toString(noRenderFire));
         p.setProperty("noRenderWeather", Boolean.toString(noRenderWeather));
         p.setProperty("noRenderParticles", Boolean.toString(noRenderParticles));
@@ -294,13 +296,6 @@ public final class ClientModules {
     }
 
     public static boolean isEnabled(String name) {
-        if (fpsBoost && switch (name) {
-            case "ChinaHat", "AspectRatio", "Crosshair", "BlockOverlay", "HitColor",
-                    "TabAnimation", "ChatAnimation", "HotbarAnimation", "HitBubble",
-                    "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP",
-                    "WorldParticles", "KillEffect" -> true;
-            default -> false;
-        }) return false;
         return switch (name) {
             case "FullBright" -> fullBright;
             case "Zoom" -> zoom;
@@ -373,7 +368,15 @@ public final class ClientModules {
             case "WorldParticles" -> worldParticles = !worldParticles;
             case "KillEffect" -> killEffect = !killEffect;
             case "NoRender" -> noRender = !noRender;
-            case "FPSBoost" -> fpsBoost = !fpsBoost;
+            case "FPSBoost" -> {
+                if (fpsBoost) {
+                    FpsBoostOptimizer.disable(client);
+                    fpsBoost = false;
+                } else {
+                    FpsBoostOptimizer.enable(client);
+                    fpsBoost = true;
+                }
+            }
         }
         save();
     }
