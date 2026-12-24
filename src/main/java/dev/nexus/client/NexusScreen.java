@@ -22,7 +22,7 @@ public final class NexusScreen extends Screen {
             {"FullBright", "Zoom", "FreeLook"},
             {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
                     "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost"},
+                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD"},
             {},
             {}
     };
@@ -31,7 +31,7 @@ public final class NexusScreen extends Screen {
             "FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
             "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD"
     };
 
     private static final String[] THEMES = {
@@ -444,6 +444,11 @@ public final class NexusScreen extends Screen {
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getKillEffectStyleName() + "  ·  CLICK TO CYCLE", true);
             }
+            case "TargetHUD" -> {
+                g.drawString(font, "Target under crosshair", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        "ARMOR · HP · BOTH HANDS", true);
+            }
             case "FPSBoost" -> {
                 String[] labels = {
                         "Render distance", "Simulation distance", "Entity distance", "Shadows / AO / VSync"
@@ -593,6 +598,7 @@ public final class NexusScreen extends Screen {
             case "KillEffect" -> "Visual effect when a player you hit dies";
             case "NoRender" -> "Hide selected visual overlays and effects";
             case "FPSBoost" -> "Optimize Minecraft rendering; keep NEXUS modules active";
+            case "TargetHUD" -> "Show target player's armor, health and hand items";
             default -> "NEXUS VISUAL module";
         };
     }
