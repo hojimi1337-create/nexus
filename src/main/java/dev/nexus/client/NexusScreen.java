@@ -447,7 +447,7 @@ public final class NexusScreen extends Screen {
             case "TargetHUD" -> {
                 g.drawString(font, "Target under crosshair", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
-                        "ARMOR · HP · BOTH HANDS", true);
+                        "ARMOR · HEALTH", true);
             }
             case "FPSBoost" -> {
                 String[] labels = {
