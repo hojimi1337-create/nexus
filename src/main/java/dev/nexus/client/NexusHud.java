@@ -7,6 +7,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +28,7 @@ public final class NexusHud {
                     if (client.player == null || client.options.hideGui) return;
                     boolean editing = client.screen instanceof ChatScreen || client.screen instanceof InventoryScreen;
                     renderMovableHud(graphics, client, getEditorBounds(client, editing));
+                    if (!editing) renderTargetHud(graphics, client);
                 }
         );
 
@@ -72,6 +77,88 @@ public final class NexusHud {
                 }
             }
         }
+    }
+
+
+    private static void renderTargetHud(GuiGraphics graphics, Minecraft client) {
+        if (!ClientModules.isEnabled("TargetHUD")) return;
+        if (!(client.hitResult instanceof EntityHitResult hit)) return;
+        if (!(hit.getEntity() instanceof Player target) || target == client.player || !target.isAlive()) return;
+
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int panelWidth = 190;
+        int panelHeight = 140;
+        int x = Math.max(6, screenWidth - panelWidth - 10);
+        int y = Math.max(6, Math.min(screenHeight - panelHeight - 6, screenHeight / 2 - panelHeight / 2));
+
+        graphics.fill(x, y, x + panelWidth, y + panelHeight, 0xE510121B);
+        graphics.fill(x, y, x + panelWidth, y + 2, ClientModules.getThemeEndColor());
+        graphics.fill(x, y + 2, x + 2, y + panelHeight, 0xA030303A);
+
+        String name = trimHudText(client, target.getName().getString(), panelWidth - 20);
+        graphics.drawString(client.font, name, x + 9, y + 8, 0xFFF2EFF8, false);
+
+        float maxHealth = Math.max(1.0F, target.getMaxHealth());
+        float health = Math.max(0.0F, Math.min(maxHealth, target.getHealth()));
+        float ratio = health / maxHealth;
+        String hpText = "HP  " + formatHealth(health) + " / " + formatHealth(maxHealth);
+        graphics.drawString(client.font, hpText, x + 9, y + 25, 0xFFE5E1EA, false);
+        int barX = x + 9;
+        int barY = y + 39;
+        int barWidth = panelWidth - 18;
+        graphics.fill(barX, barY, barX + barWidth, barY + 5, 0xFF35333D);
+        int healthColor = ratio > 0.6F ? 0xFF45D58A : ratio > 0.3F ? 0xFFFFB84D : 0xFFFF626D;
+        graphics.fill(barX, barY, barX + Math.round(barWidth * ratio), barY + 5, healthColor);
+
+        graphics.drawString(client.font, "ARMOR", x + 9, y + 51, 0xFF9D99A6, false);
+        EquipmentSlot[] armorSlots = {
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        };
+        String[] armorLabels = {"H", "C", "L", "B"};
+        for (int i = 0; i < armorSlots.length; i++) {
+            int cellX = x + 9 + i * 31;
+            int cellY = y + 64;
+            graphics.fill(cellX, cellY, cellX + 25, cellY + 25, 0xB9252731);
+            ItemStack stack = target.getItemBySlot(armorSlots[i]);
+            drawTargetItem(graphics, client, stack, cellX + 4, cellY + 4);
+            graphics.drawString(client.font, armorLabels[i], cellX + 9, cellY + 26, 0xFF8F8B98, false);
+        }
+
+        graphics.drawString(client.font, "HANDS", x + 9, y + 101, 0xFF9D99A6, false);
+        drawHandItem(graphics, client, target.getMainHandItem(), x + 9, y + 113, "MAIN");
+        drawHandItem(graphics, client, target.getOffhandItem(), x + 101, y + 113, "OFF");
+    }
+
+    private static void drawTargetItem(GuiGraphics graphics, Minecraft client, ItemStack stack, int x, int y) {
+        if (stack.isEmpty()) {
+            graphics.drawString(client.font, "-", x + 4, y + 5, 0xFF77737E, false);
+            return;
+        }
+        graphics.renderItem(stack, x, y);
+        graphics.renderItemDecorations(client.font, stack, x, y);
+    }
+
+    private static void drawHandItem(GuiGraphics graphics, Minecraft client, ItemStack stack,
+                                     int x, int y, String label) {
+        graphics.fill(x, y, x + 80, y + 22, 0xB9252731);
+        drawTargetItem(graphics, client, stack, x + 3, y + 3);
+        graphics.drawString(client.font, label, x + 23, y + 2, 0xFF8F8B98, false);
+        String itemName = stack.isEmpty() ? "Empty" : stack.getHoverName().getString();
+        graphics.drawString(client.font, trimHudText(client, itemName, 55),
+                x + 23, y + 11, 0xFFE5E1EA, false);
+    }
+
+    private static String trimHudText(Minecraft client, String value, int maxWidth) {
+        String result = value == null ? "" : value;
+        while (!result.isEmpty() && client.font.width(result) > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result;
+    }
+
+    private static String formatHealth(float value) {
+        return String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 
     public static List<HudElementBounds> getEditorBounds(Minecraft client, boolean includeDisabled) {
