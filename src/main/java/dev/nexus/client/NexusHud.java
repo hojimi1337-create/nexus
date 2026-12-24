@@ -88,7 +88,7 @@ public final class NexusHud {
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
         int panelWidth = 190;
-        int panelHeight = 140;
+        int panelHeight = 104;
         int x = Math.max(6, screenWidth - panelWidth - 10);
         int y = Math.max(6, Math.min(screenHeight - panelHeight - 6, screenHeight / 2 - panelHeight / 2));
 
@@ -115,19 +115,15 @@ public final class NexusHud {
         EquipmentSlot[] armorSlots = {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
         };
-        String[] armorLabels = {"H", "C", "L", "B"};
+        String[] armorLabels = {"H", "C", "L", "F"};
         for (int i = 0; i < armorSlots.length; i++) {
-            int cellX = x + 9 + i * 31;
-            int cellY = y + 64;
-            graphics.fill(cellX, cellY, cellX + 25, cellY + 25, 0xB9252731);
+            int cellX = x + 12 + i * 40;
+            int cellY = y + 63;
+            graphics.fill(cellX, cellY, cellX + 28, cellY + 27, 0xB9252731);
             ItemStack stack = target.getItemBySlot(armorSlots[i]);
-            drawTargetItem(graphics, client, stack, cellX + 4, cellY + 4);
-            graphics.drawString(client.font, armorLabels[i], cellX + 9, cellY + 26, 0xFF8F8B98, false);
+            drawTargetItem(graphics, client, stack, cellX + 6, cellY + 5);
+            graphics.drawString(client.font, armorLabels[i], cellX + 11, cellY + 18, 0xFF8F8B98, false);
         }
-
-        graphics.drawString(client.font, "HANDS", x + 9, y + 101, 0xFF9D99A6, false);
-        drawHandItem(graphics, client, target.getMainHandItem(), x + 9, y + 113, "MAIN");
-        drawHandItem(graphics, client, target.getOffhandItem(), x + 101, y + 113, "OFF");
     }
 
     private static void drawTargetItem(GuiGraphics graphics, Minecraft client, ItemStack stack, int x, int y) {
@@ -137,16 +133,6 @@ public final class NexusHud {
         }
         graphics.renderItem(stack, x, y);
         graphics.renderItemDecorations(client.font, stack, x, y);
-    }
-
-    private static void drawHandItem(GuiGraphics graphics, Minecraft client, ItemStack stack,
-                                     int x, int y, String label) {
-        graphics.fill(x, y, x + 80, y + 22, 0xB9252731);
-        drawTargetItem(graphics, client, stack, x + 3, y + 3);
-        graphics.drawString(client.font, label, x + 23, y + 2, 0xFF8F8B98, false);
-        String itemName = stack.isEmpty() ? "Empty" : stack.getHoverName().getString();
-        graphics.drawString(client.font, trimHudText(client, itemName, 55),
-                x + 23, y + 11, 0xFFE5E1EA, false);
     }
 
     private static String trimHudText(Minecraft client, String value, int maxWidth) {
