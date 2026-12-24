@@ -28,7 +28,7 @@ public final class ClientModules {
     private static boolean tabAnimation = true, chatAnimation = true, hotbarAnimation = true;
     private static boolean hitBubble, itemPhysic, jumpCircles, hitParticles, targetEsp, worldParticles, killEffect;
     private static boolean noRender, noRenderFire = true, noRenderWeather = true, noRenderParticles = true;
-    private static boolean fpsBoost;
+    private static boolean fpsBoost, targetHud;
     private static int killEffectStyle;
     private static final String[] KILL_EFFECT_STYLES = {"SHOCKWAVE", "SOUL_RISE", "BURST", "FIREWORK"};
     private static int brightness = 16, zoomFov = 30;
@@ -63,7 +63,7 @@ public final class ClientModules {
             "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList",
             "ChinaHat", "AspectRatio", "Crosshair", "FreeLook",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD"
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
@@ -111,6 +111,7 @@ public final class ClientModules {
         killEffect = Boolean.parseBoolean(p.getProperty("killEffect", "false"));
         noRender = Boolean.parseBoolean(p.getProperty("noRender", "false"));
         fpsBoost = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
+        targetHud = Boolean.parseBoolean(p.getProperty("targetHud", "false"));
         if (fpsBoost) FpsBoostOptimizer.load(p, client);
         noRenderFire = Boolean.parseBoolean(p.getProperty("noRenderFire", "true"));
         noRenderWeather = Boolean.parseBoolean(p.getProperty("noRenderWeather", "true"));
@@ -195,6 +196,7 @@ public final class ClientModules {
         p.setProperty("killEffect", Boolean.toString(killEffect));
         p.setProperty("noRender", Boolean.toString(noRender));
         p.setProperty("fpsBoost", Boolean.toString(fpsBoost));
+        p.setProperty("targetHud", Boolean.toString(targetHud));
         FpsBoostOptimizer.writeTo(p);
         p.setProperty("noRenderFire", Boolean.toString(noRenderFire));
         p.setProperty("noRenderWeather", Boolean.toString(noRenderWeather));
@@ -321,6 +323,7 @@ public final class ClientModules {
             case "KillEffect" -> killEffect;
             case "NoRender" -> noRender;
             case "FPSBoost" -> fpsBoost;
+            case "TargetHUD" -> targetHud;
             default -> false;
         };
     }
@@ -377,6 +380,7 @@ public final class ClientModules {
                     fpsBoost = true;
                 }
             }
+            case "TargetHUD" -> targetHud = !targetHud;
         }
         save();
     }
