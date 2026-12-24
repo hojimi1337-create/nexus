@@ -444,6 +444,17 @@ public final class NexusScreen extends Screen {
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getKillEffectStyleName() + "  ·  CLICK TO CYCLE", true);
             }
+            case "FPSBoost" -> {
+                String[] labels = {
+                        "Render distance", "Simulation distance", "Entity distance", "Shadows / AO / VSync"
+                };
+                String[] values = {"UP TO 8", "5 CHUNKS", "50%", "OPTIMIZED"};
+                for (int i = 0; i < labels.length; i++) {
+                    int rowY = y + 7 + i * 27;
+                    g.drawString(font, labels[i], x + 8, rowY + 8, 0xFFE7E3EB, false);
+                    drawPill(g, right - 78, rowY, 70, 24, values[i], true);
+                }
+            }
             case "NoRender" -> {
                 String[] labels = {"Fire overlay", "Weather", "Particles"};
                 for (int i = 0; i < labels.length; i++) {
@@ -581,7 +592,7 @@ public final class NexusScreen extends Screen {
             case "WorldParticles" -> "Ambient decorative world particles";
             case "KillEffect" -> "Visual effect when a player you hit dies";
             case "NoRender" -> "Hide selected visual overlays and effects";
-            case "FPSBoost" -> "Reduce NEXUS visual rendering workload";
+            case "FPSBoost" -> "Optimize Minecraft rendering; keep NEXUS modules active";
             default -> "NEXUS VISUAL module";
         };
     }
