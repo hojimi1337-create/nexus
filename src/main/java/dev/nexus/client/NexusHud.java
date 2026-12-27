@@ -353,10 +353,11 @@ public final class NexusHud {
         String text = label.isEmpty() ? value : label + "  " + value;
         int width = client.font.width(text) + 18;
         int height = 18;
-        graphics.fill(x, y, x + width, y + height, enabled ? 0xB910121B : 0x7510121B);
+        drawRoundedFill(graphics, x, y, width, height, 6,
+                enabled ? 0xD910121B : 0x8A10121B);
         int accent = withAlpha(ClientModules.getThemeEndColor(), enabled ? 255 : 100);
-        if (rightSide) graphics.fill(x + width - 2, y, x + width, y + height, accent);
-        else graphics.fill(x, y, x + 2, y + height, accent);
+        if (rightSide) drawRoundedFill(graphics, x + width - 4, y + 4, 2, height - 8, 1, accent);
+        else drawRoundedFill(graphics, x + 2, y + 4, 2, height - 8, 1, accent);
 
         if (label.isEmpty()) {
             graphics.drawString(client.font, value, x + 8, y + 5,
