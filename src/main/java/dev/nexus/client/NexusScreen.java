@@ -404,10 +404,14 @@ public final class NexusScreen extends Screen {
                         ClientModules.isHudRight(module));
             }
             case "ArrayList" -> {
-                g.drawString(font, "Show Enabled Modules", x + 8, y + 13, 0xFFE7E3EB, false);
-                drawPill(g, x + 8, y + 47, right - x - 16, 25,
-                        ClientModules.isEnabled("ArrayList") ? "ON" : "OFF",
-                        ClientModules.isEnabled("ArrayList"));
+                g.drawString(font, "Max visible modules", x + 8, y + 12, 0xFFE7E3EB, false);
+                drawRightText(g, Integer.toString(ClientModules.getArrayListMaxEntries()),
+                        right - 8, y + 12, ClientModules.getThemeStartColor());
+                drawSlider(g, x + 10, y + 61, right - 10, y + 66,
+                        (ClientModules.getArrayListMaxEntries() - 1) / 17.0);
+                g.drawString(font, "1", x + 9, y + 76, 0xFF77747F, false);
+                drawRightText(g, "18", right - 12, y + 76, 0xFF77747F);
+                g.drawString(font, "LONGEST NAMES FIRST", x + 8, y + 96, 0xFF77747F, false);
             }
             case "ChinaHat" -> {
                 g.drawString(font, "Hat size", x + 8, y + 12, 0xFFE7E3EB, false);
@@ -672,7 +676,10 @@ public final class NexusScreen extends Screen {
                     }
                     case "AutoSprint" -> ClientModules.toggleSprintMode();
                     case "FPS", "Coordinates" -> ClientModules.toggleHudSide(selectedModule);
-                    case "ArrayList" -> ClientModules.toggle("ArrayList", Minecraft.getInstance());
+                    case "ArrayList" -> {
+                        double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
+                        ClientModules.setArrayListMaxEntries((int)Math.round(1.0 + progress * 17.0));
+                    }
                     case "AspectRatio" -> ClientModules.cycleAspectRatio();
                     case "Crosshair" -> ClientModules.cycleCrosshairStyle();
                     case "BlockOverlay" -> ClientModules.cycleBlockOverlayOpacity();
