@@ -175,7 +175,7 @@ public final class NexusWorldRender {
         VertexConsumer lines = consumers.getBuffer(RenderTypes.lines());
 
         // Limit collection to the nearby world to avoid walking every loaded entity.
-        var nearby = client.level.getOtherEntities(
+        var nearby = client.level.getEntities(
                 client.player,
                 client.player.getBoundingBox().inflate(64.0),
                 entity -> !entity.isRemoved() && !entity.isSpectator()
