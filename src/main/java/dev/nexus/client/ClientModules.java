@@ -111,7 +111,10 @@ public final class ClientModules {
         killEffect = Boolean.parseBoolean(p.getProperty("killEffect", "false"));
         noRender = Boolean.parseBoolean(p.getProperty("noRender", "false"));
         fpsBoost = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
-        targetHud = Boolean.parseBoolean(p.getProperty("targetHud", "false"));
+        boolean targetHudConfigured = Boolean.parseBoolean(p.getProperty("targetHud.configured", "false"));
+        targetHud = targetHudConfigured
+                ? Boolean.parseBoolean(p.getProperty("targetHud", "true"))
+                : true;
         if (fpsBoost) FpsBoostOptimizer.load(p, client);
         noRenderFire = Boolean.parseBoolean(p.getProperty("noRenderFire", "true"));
         noRenderWeather = Boolean.parseBoolean(p.getProperty("noRenderWeather", "true"));
@@ -197,6 +200,7 @@ public final class ClientModules {
         p.setProperty("noRender", Boolean.toString(noRender));
         p.setProperty("fpsBoost", Boolean.toString(fpsBoost));
         p.setProperty("targetHud", Boolean.toString(targetHud));
+        p.setProperty("targetHud.configured", "true");
         FpsBoostOptimizer.writeTo(p);
         p.setProperty("noRenderFire", Boolean.toString(noRenderFire));
         p.setProperty("noRenderWeather", Boolean.toString(noRenderWeather));
