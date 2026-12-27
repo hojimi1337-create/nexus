@@ -31,8 +31,28 @@ public final class FpsBoostOptimizer {
         client.options.save();
     }
 
+    private static Properties pendingProperties;
+
     public static void load(Properties properties, Minecraft client) {
         if (client == null) return;
+        // ClientModInitializer runs before Minecraft has constructed Options.
+        // Defer reading/applying the persisted preset until the first client tick.
+        if (client.options == null) {
+            pendingProperties = new Properties();
+            pendingProperties.putAll(properties);
+            return;
+        }
+        loadNow(properties, client);
+    }
+
+    public static void applyPending(Minecraft client) {
+        if (client == null || client.options == null || pendingProperties == null) return;
+        Properties properties = pendingProperties;
+        pendingProperties = null;
+        loadNow(properties, client);
+    }
+
+    private static void loadNow(Properties properties, Minecraft client) {
         if (Boolean.parseBoolean(properties.getProperty(PREFIX + "valid", "false"))) {
             snapshot = Snapshot.read(properties, client.options);
         } else {
