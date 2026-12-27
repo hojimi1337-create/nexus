@@ -279,19 +279,45 @@ public final class NexusVisualEffects {
 
         Camera camera = context.gameRenderer().getMainCamera();
         Vec3 cam = camera.position();
+        // Finish the main visual-effects batch before switching to TargetESP's
+        // separate depth-independent buffer. Switching flushes the current builder.
         VertexConsumer buffer = consumers.getBuffer(EFFECT_RENDER_TYPE);
-        VertexConsumer targetOutline = ClientModules.isEnabled("TargetESP")
-                ? consumers.getBuffer(TARGET_ESP_RENDER_TYPE) : null;
 
-        if (ClientModules.isEnabled("TargetESP"))
-            renderTarget(client, camera, matrices, buffer, targetOutline, cam);
+        boolean targetEspEnabled = ClientModules.isEnabled("TargetESP");
+        if (targetEspEnabled) renderTarget(client, camera, matrices, buffer, cam);
         if (ClientModules.isEnabled("JumpCircles")) renderJumpRings(matrices, buffer, cam);
         if (!KILL_RINGS.isEmpty()) renderKillRings(matrices, buffer, cam);
         if (!PARTICLES.isEmpty()) renderParticles(matrices, buffer, camera, cam);
+
+        // This MUST be the last buffer requested in this callback: getBuffer() may
+        // flush and close the previous builder, so never reuse 'buffer' afterwards.
+        if (targetEspEnabled && client.hitResult instanceof EntityHitResult hit) {
+            Entity target = hit.getEntity();
+            if (target != null && !target.isRemoved() && target != client.player) {
+                VertexConsumer outlineBuffer = consumers.getBuffer(TARGET_ESP_RENDER_TYPE);
+                float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+                Vec3 position = target.getPosition(partial);
+                Vec3 relative = position.subtract(cam);
+                AABB worldBox = target.getBoundingBox();
+                AABB localBox = new AABB(
+                        worldBox.minX - target.getX(), worldBox.minY - target.getY(),
+                        worldBox.minZ - target.getZ(), worldBox.maxX - target.getX(),
+                        worldBox.maxY - target.getY(), worldBox.maxZ - target.getZ()
+                );
+                matrices.pushPose();
+                try {
+                    matrices.translate(relative.x, relative.y, relative.z);
+                    drawTargetOutline(outlineBuffer, matrices.last().pose(),
+                            localBox, ClientModules.getThemeEndColor());
+                } finally {
+                    matrices.popPose();
+                }
+            }
+        }
     }
 
     private static void renderTarget(Minecraft client, Camera camera, PoseStack matrices,
-                                     VertexConsumer buffer, VertexConsumer outlineBuffer, Vec3 cam) {
+                                     VertexConsumer buffer, Vec3 cam) {
         // Only the entity selected by Minecraft's normal crosshair hit test is shown.
         if (!(client.hitResult instanceof EntityHitResult hit)) return;
         Entity target = hit.getEntity();
@@ -310,15 +336,6 @@ public final class NexusVisualEffects {
         try {
             matrices.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
             Matrix4f m = matrices.last().pose();
-            if (outlineBuffer != null) {
-                AABB worldBox = target.getBoundingBox();
-                AABB localBox = new AABB(
-                        worldBox.minX - target.getX(), worldBox.minY - target.getY(),
-                        worldBox.minZ - target.getZ(), worldBox.maxX - target.getX(),
-                        worldBox.maxY - target.getY(), worldBox.maxZ - target.getZ()
-                );
-                drawTargetOutline(outlineBuffer, m, localBox, ClientModules.getThemeEndColor());
-            }
             float radius = w * 0.78F;
             switch (ClientModules.getTargetEspMode()) {
                 case 0 -> { // GHOSTS
