@@ -14,24 +14,27 @@ import java.util.Map;
 
 public final class NexusScreen extends Screen {
     private static final String[] COLUMNS = {
-            "Movement", "Player", "Render", "Misc", "Theme"
+            "Movement", "Player", "Render", "Keybinds", "Theme"
     };
 
     private static final String[][] MODULES = {
             {"AutoSprint"},
-            {"FullBright", "Zoom", "FreeLook"},
-            {"ChinaHat", "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
-                    "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-                    "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD"},
+            {"FreeLook", "TargetESP", "TargetHUD", "HitColor",
+                    "HitBubble", "HitParticles", "JumpCircles", "KillEffect"},
+            {"FullBright", "Zoom", "ChinaHat", "AspectRatio", "Crosshair",
+                    "FPS", "Coordinates", "ArrayList", "BlockOverlay",
+                    "TabAnimation", "ChatAnimation", "HotbarAnimation",
+                    "ItemPhysic", "WorldParticles", "NoRender", "FPSBoost", "HitBox"},
             {},
             {}
     };
 
     private static final String[] BIND_MODULES = {
-            "FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
-            "Crosshair", "FreeLook", "FPS", "Coordinates", "ArrayList",
+            "AutoSprint", "FreeLook", "FullBright", "Zoom", "ChinaHat",
+            "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP",
+            "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD", "HitBox"
     };
 
     private static final String[] THEMES = {
@@ -449,6 +452,11 @@ public final class NexusScreen extends Screen {
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         "PLAYERS + MOBS · ARMOR · HP · HANDS", true);
             }
+            case "HitBox" -> {
+                g.drawString(font, "Entity bounding boxes", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        "ENTITY WIREFRAMES · 64 BLOCKS", true);
+            }
             case "FPSBoost" -> {
                 String[] labels = {
                         "Render distance", "Simulation distance", "Entity distance", "Shadows / AO / VSync"
@@ -599,6 +607,7 @@ public final class NexusScreen extends Screen {
             case "NoRender" -> "Hide selected visual overlays and effects";
             case "FPSBoost" -> "Optimize Minecraft rendering; keep NEXUS modules active";
             case "TargetHUD" -> "Show target player's armor, health and hand items";
+            case "HitBox" -> "Draw wireframe hitboxes around nearby entities";
             default -> "NEXUS VISUAL module";
         };
     }
