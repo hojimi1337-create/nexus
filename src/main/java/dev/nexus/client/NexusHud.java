@@ -86,72 +86,89 @@ public final class NexusHud {
         if (!(hit.getEntity() instanceof LivingEntity target)
                 || target == client.player || !target.isAlive()) return;
 
-        // Compact horizontal card, centered slightly below the crosshair.
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int panelWidth = 260;
-        int panelHeight = 78;
-        int x = Math.max(6, (screenWidth - panelWidth) / 2);
+        int panelWidth = Math.min(324, screenWidth - 16);
+        int panelHeight = 96;
+        if (panelWidth < 260) return;
+
+        int x = (screenWidth - panelWidth) / 2;
         int y = Math.max(6, Math.min(screenHeight - panelHeight - 6, screenHeight / 2 + 30));
 
-        drawRoundedFill(graphics, x, y, panelWidth, panelHeight, 9, 0xE90D0F18);
-        drawGradientLine(graphics, x + 9, y + 1, panelWidth - 18, 2,
-                0xFF925BFF, 0xFFFF5FAF);
-        drawGradientLine(graphics, x + 9, y + panelHeight - 2, panelWidth - 18, 1,
-                0xFF925BFF, 0xFFFF5FAF);
-        graphics.fill(x + 1, y + 9, x + 3, y + panelHeight - 9, 0xFF925BFF);
-        graphics.fill(x + panelWidth - 3, y + 9, x + panelWidth - 1,
-                y + panelHeight - 9, 0xFFFF5FAF);
+        // Layered rounded surfaces create a soft shadow and a subtle edge.
+        drawRoundedFill(graphics, x + 2, y + 3, panelWidth, panelHeight, 13, 0x55000000);
+        drawRoundedFill(graphics, x, y, panelWidth, panelHeight, 13, 0xFF343044);
+        drawRoundedFill(graphics, x + 1, y + 1, panelWidth - 2, panelHeight - 2,
+                12, 0xF20E111A);
+        drawGradientLine(graphics, x + 14, y + 1, panelWidth - 28, 2,
+                0xFF9B70FF, 0xFFFF70B8);
 
         float maxHealth = Math.max(1.0F, target.getMaxHealth());
         float health = Math.max(0.0F, Math.min(maxHealth, target.getHealth()));
         float ratio = health / maxHealth;
-        String hpText = formatHealth(health) + " HP";
+
+        String name = trimHudText(client, target.getName().getString(), panelWidth / 2 - 30);
+        graphics.drawString(client.font, name, x + 14, y + 10, 0xFFF6F3FC, false);
+
+        boolean playerTarget = target instanceof net.minecraft.world.entity.player.Player;
+        String targetType = playerTarget ? "PLAYER" : "MOB";
+        int typeWidth = client.font.width(targetType) + 12;
+        drawRoundedFill(graphics, x + 14, y + 25, typeWidth, 13, 6, 0xFF272431);
+        graphics.drawString(client.font, targetType, x + 20, y + 28,
+                playerTarget ? 0xFFBFA6FF : 0xFF8FDCC2, false);
+
+        String hpText = formatHealth(health) + " / " + formatHealth(maxHealth) + " HP";
         int hpWidth = client.font.width(hpText);
-        String name = trimHudText(client, target.getName().getString(),
-                panelWidth - 24 - hpWidth - 16);
+        graphics.drawString(client.font, hpText, x + panelWidth - 14 - hpWidth,
+                y + 27, 0xFFE6E2EF, false);
 
-        graphics.drawString(client.font, name, x + 12, y + 9, 0xFFF5F1FF, false);
-        graphics.drawString(client.font, hpText, x + panelWidth - 12 - hpWidth,
-                y + 9, 0xFFE9E3F2, false);
-
-        int barX = x + 12;
-        int barY = y + 26;
-        int barWidth = panelWidth - 24;
-        drawRoundedFill(graphics, barX, barY, barWidth, 5, 2, 0xFF302B3A);
-        int healthColor = ratio > 0.6F ? 0xFF62E6A3
-                : ratio > 0.3F ? 0xFFFFC45C : 0xFFFF657E;
+        int barX = x + 14;
+        int barY = y + 43;
+        int barWidth = panelWidth - 28;
+        drawRoundedFill(graphics, barX, barY, barWidth, 6, 3, 0xFF292633);
+        int healthColor = ratio > 0.6F ? 0xFF65DDA5
+                : ratio > 0.3F ? 0xFFFFC56B : 0xFFFF6B82;
         int filled = Math.round(barWidth * ratio);
         if (filled > 0) {
-            drawRoundedFill(graphics, barX, barY, Math.max(2, filled), 5, 2, healthColor);
+            drawRoundedFill(graphics, barX, barY, Math.max(3, filled), 6, 3, healthColor);
         }
-
-        graphics.drawString(client.font, "ARMOR", x + 12, y + 39, 0xFFA9A2B6, false);
-        graphics.drawString(client.font, "MAIN", x + 115, y + 39, 0xFFA9A2B6, false);
-        graphics.drawString(client.font, "OFF", x + 151, y + 39, 0xFFA9A2B6, false);
 
         EquipmentSlot[] armorSlots = {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
         };
+        int armorStart = x + 52;
+        int slotY = y + 66;
+        int armorGroupWidth = 4 * 22 + 3 * 5;
+        String armorLabel = "ARMOR";
+        graphics.drawString(client.font, armorLabel,
+                armorStart + (armorGroupWidth - client.font.width(armorLabel)) / 2,
+                y + 54, 0xFFAAA5B8, false);
+
         for (int i = 0; i < armorSlots.length; i++) {
             drawHudItem(graphics, client, target.getItemBySlot(armorSlots[i]),
-                    x + 12 + i * 20, y + 51);
+                    armorStart + i * 27, slotY);
         }
 
-        graphics.fill(x + 99, y + 51, x + 100, y + 69, 0x665D566B);
-        drawHudItem(graphics, client, target.getMainHandItem(), x + 113, y + 51);
-        drawHudItem(graphics, client, target.getOffhandItem(), x + 149, y + 51);
+        int mainX = x + 202;
+        int offX = x + 232;
+        graphics.drawString(client.font, "MAIN",
+                mainX + (22 - client.font.width("MAIN")) / 2, y + 54, 0xFFAAA5B8, false);
+        graphics.drawString(client.font, "OFF",
+                offX + (22 - client.font.width("OFF")) / 2, y + 54, 0xFFAAA5B8, false);
+        drawHudItem(graphics, client, target.getMainHandItem(), mainX, slotY);
+        drawHudItem(graphics, client, target.getOffhandItem(), offX, slotY);
     }
 
     private static void drawHudItem(GuiGraphics graphics, Minecraft client, ItemStack stack,
                                     int x, int y) {
-        drawRoundedFill(graphics, x, y, 18, 18, 4, 0xC9232531);
+        drawRoundedFill(graphics, x, y, 22, 22, 6, 0xFF3A3B4A);
+        drawRoundedFill(graphics, x + 1, y + 1, 20, 20, 5, 0xD9161924);
         if (stack.isEmpty()) {
-            graphics.drawString(client.font, "-", x + 6, y + 5, 0xFF777180, false);
+            graphics.drawString(client.font, "–", x + 8, y + 7, 0xFF777483, false);
             return;
         }
-        graphics.renderItem(stack, x + 1, y + 1);
-        graphics.renderItemDecorations(client.font, stack, x + 1, y + 1);
+        graphics.renderItem(stack, x + 3, y + 3);
+        graphics.renderItemDecorations(client.font, stack, x + 3, y + 3);
     }
 
     private static void drawRoundedFill(GuiGraphics graphics, int x, int y, int width,
