@@ -9,9 +9,11 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -32,6 +34,8 @@ public final class NexusVisualEffects {
     // This avoids duplicate custom pipeline registration and keeps all visual overlays
     // in one predictable world-render batch.
     private static final RenderType EFFECT_RENDER_TYPE = NexusWorldRender.getSharedVisualRenderType();
+    // Target ESP uses vanilla's debug quad path instead of sharing the hat batch.
+    private static final RenderType TARGET_ESP_RENDER_TYPE = RenderTypes.debugQuads();
 
     private static final List<EffectParticle> PARTICLES = new ArrayList<>();
     private static final List<JumpRing> JUMP_RINGS = new ArrayList<>();
@@ -278,15 +282,18 @@ public final class NexusVisualEffects {
         Camera camera = context.gameRenderer().getMainCamera();
         Vec3 cam = camera.position();
         VertexConsumer buffer = consumers.getBuffer(EFFECT_RENDER_TYPE);
+        VertexConsumer targetOutline = ClientModules.isEnabled("TargetESP")
+                ? consumers.getBuffer(TARGET_ESP_RENDER_TYPE) : null;
 
-        if (ClientModules.isEnabled("TargetESP")) renderTarget(client, camera, matrices, buffer, cam);
+        if (ClientModules.isEnabled("TargetESP"))
+            renderTarget(client, camera, matrices, buffer, targetOutline, cam);
         if (ClientModules.isEnabled("JumpCircles")) renderJumpRings(matrices, buffer, cam);
         if (!KILL_RINGS.isEmpty()) renderKillRings(matrices, buffer, cam);
         if (!PARTICLES.isEmpty()) renderParticles(matrices, buffer, camera, cam);
     }
 
     private static void renderTarget(Minecraft client, Camera camera, PoseStack matrices,
-                                     VertexConsumer buffer, Vec3 cam) {
+                                     VertexConsumer buffer, VertexConsumer outlineBuffer, Vec3 cam) {
         // Only the entity selected by Minecraft's normal crosshair hit test is shown.
         if (!(client.hitResult instanceof EntityHitResult hit)) return;
         Entity target = hit.getEntity();
@@ -305,6 +312,15 @@ public final class NexusVisualEffects {
         try {
             matrices.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
             Matrix4f m = matrices.last().pose();
+            if (outlineBuffer != null) {
+                AABB worldBox = target.getBoundingBox();
+                AABB localBox = new AABB(
+                        worldBox.minX - target.getX(), worldBox.minY - target.getY(),
+                        worldBox.minZ - target.getZ(), worldBox.maxX - target.getX(),
+                        worldBox.maxY - target.getY(), worldBox.maxZ - target.getZ()
+                );
+                drawTargetOutline(outlineBuffer, m, localBox, ClientModules.getThemeEndColor());
+            }
             float radius = w * 0.78F;
             switch (ClientModules.getTargetEspMode()) {
                 case 0 -> { // GHOSTS
@@ -348,6 +364,39 @@ public final class NexusVisualEffects {
         } finally {
             matrices.popPose();
         }
+    }
+
+    private static void drawTargetOutline(VertexConsumer buffer, Matrix4f matrix,
+                                          AABB box, int color) {
+        float x0 = (float)box.minX, y0 = (float)box.minY, z0 = (float)box.minZ;
+        float x1 = (float)box.maxX, y1 = (float)box.maxY, z1 = (float)box.maxZ;
+        drawTargetEdge(buffer, matrix, x0, y0, z0, x1, y0, z0, color);
+        drawTargetEdge(buffer, matrix, x1, y0, z0, x1, y0, z1, color);
+        drawTargetEdge(buffer, matrix, x1, y0, z1, x0, y0, z1, color);
+        drawTargetEdge(buffer, matrix, x0, y0, z1, x0, y0, z0, color);
+        drawTargetEdge(buffer, matrix, x0, y1, z0, x1, y1, z0, color);
+        drawTargetEdge(buffer, matrix, x1, y1, z0, x1, y1, z1, color);
+        drawTargetEdge(buffer, matrix, x1, y1, z1, x0, y1, z1, color);
+        drawTargetEdge(buffer, matrix, x0, y1, z1, x0, y1, z0, color);
+        drawTargetEdge(buffer, matrix, x0, y0, z0, x0, y1, z0, color);
+        drawTargetEdge(buffer, matrix, x1, y0, z0, x1, y1, z0, color);
+        drawTargetEdge(buffer, matrix, x1, y0, z1, x1, y1, z1, color);
+        drawTargetEdge(buffer, matrix, x0, y0, z1, x0, y1, z1, color);
+    }
+
+    private static void drawTargetEdge(VertexConsumer buffer, Matrix4f matrix,
+                                       float x0, float y0, float z0,
+                                       float x1, float y1, float z1, int color) {
+        float dx = x1 - x0, dz = z1 - z0;
+        float length = (float)Math.sqrt(dx * dx + dz * dz);
+        float halfWidth = 0.018F;
+        float px = length < 0.0001F ? halfWidth : -dz / length * halfWidth;
+        float pz = length < 0.0001F ? 0.0F : dx / length * halfWidth;
+        addQuad(buffer, matrix,
+                x0 + px, y0, z0 + pz, color,
+                x0 - px, y0, z0 - pz, color,
+                x1 - px, y1, z1 - pz, color,
+                x1 + px, y1, z1 + pz, color);
     }
 
     private static void renderJumpRings(PoseStack matrices, VertexConsumer buffer, Vec3 cam) {
