@@ -94,8 +94,8 @@ public final class NexusHud {
     private static void renderTargetHud(GuiGraphics graphics, Minecraft client,
                                          LivingEntity target, HudElementBounds bounds,
                                          boolean preview) {
-        int panelWidth = 324;
-        int panelHeight = 96;
+        int panelWidth = 232;
+        int panelHeight = 82;
         float scale = targetHudEffectiveScale(client);
 
         graphics.pose().pushMatrix();
@@ -115,24 +115,24 @@ public final class NexusHud {
         float ratio = health / maxHealth;
 
         String displayName = preview ? "Target preview" : target.getName().getString();
-        String name = trimHudText(client, displayName, panelWidth / 2 - 30);
-        graphics.drawString(client.font, name, 14, 10, 0xFFF6F3FC, false);
+        String name = trimHudText(client, displayName, panelWidth - 24);
+        graphics.drawString(client.font, name, 12, 8, 0xFFF6F3FC, false);
 
         boolean playerTarget = target instanceof net.minecraft.world.entity.player.Player;
         String targetType = preview ? "PREVIEW" : playerTarget ? "PLAYER" : "MOB";
         int typeWidth = client.font.width(targetType) + 12;
-        drawRoundedFill(graphics, 14, 25, typeWidth, 13, 6, 0xFF272431);
-        graphics.drawString(client.font, targetType, 20, 28,
+        drawRoundedFill(graphics, 12, 23, typeWidth, 13, 6, 0xFF272431);
+        graphics.drawString(client.font, targetType, 18, 26,
                 playerTarget ? 0xFFBFA6FF : 0xFF8FDCC2, false);
 
         String hpText = formatHealth(health) + " / " + formatHealth(maxHealth) + " HP";
         int hpWidth = client.font.width(hpText);
-        graphics.drawString(client.font, hpText, panelWidth - 14 - hpWidth,
-                27, 0xFFE6E2EF, false);
+        graphics.drawString(client.font, hpText, panelWidth - 12 - hpWidth,
+                25, 0xFFE6E2EF, false);
 
-        int barX = 14;
-        int barY = 43;
-        int barWidth = panelWidth - 28;
+        int barX = 12;
+        int barY = 39;
+        int barWidth = panelWidth - 24;
         drawRoundedFill(graphics, barX, barY, barWidth, 6, 3, 0xFF292633);
         int healthColor = ratio > 0.6F ? 0xFF65DDA5
                 : ratio > 0.3F ? 0xFFFFC56B : 0xFFFF6B82;
@@ -144,25 +144,25 @@ public final class NexusHud {
         EquipmentSlot[] armorSlots = {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
         };
-        int armorStart = 52;
-        int slotY = 66;
-        int armorGroupWidth = 4 * 22 + 3 * 5;
+        int armorStart = 26;
+        int slotY = 58;
+        int armorGroupWidth = 4 * 20 + 3 * 4;
         String armorLabel = "ARMOR";
         graphics.drawString(client.font, armorLabel,
                 armorStart + (armorGroupWidth - client.font.width(armorLabel)) / 2,
-                54, 0xFFAAA5B8, false);
+                47, 0xFFAAA5B8, false);
 
         for (int i = 0; i < armorSlots.length; i++) {
             drawHudItem(graphics, client, target.getItemBySlot(armorSlots[i]),
-                    armorStart + i * 27, slotY);
+                    armorStart + i * 24, slotY);
         }
 
-        int mainX = 202;
-        int offX = 232;
+        int mainX = 164;
+        int offX = 188;
         graphics.drawString(client.font, "MAIN",
-                mainX + (22 - client.font.width("MAIN")) / 2, 54, 0xFFAAA5B8, false);
+                mainX + (20 - client.font.width("MAIN")) / 2, 47, 0xFFAAA5B8, false);
         graphics.drawString(client.font, "OFF",
-                offX + (22 - client.font.width("OFF")) / 2, 54, 0xFFAAA5B8, false);
+                offX + (20 - client.font.width("OFF")) / 2, 47, 0xFFAAA5B8, false);
         drawHudItem(graphics, client, target.getMainHandItem(), mainX, slotY);
         drawHudItem(graphics, client, target.getOffhandItem(), offX, slotY);
 
@@ -172,22 +172,22 @@ public final class NexusHud {
     private static float targetHudEffectiveScale(Minecraft client) {
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        float maxWidthScale = Math.max(0.5F, (screenWidth - 16.0F) / 324.0F);
-        float maxHeightScale = Math.max(0.5F, (screenHeight - 16.0F) / 96.0F);
+        float maxWidthScale = Math.max(0.5F, (screenWidth - 16.0F) / 232.0F);
+        float maxHeightScale = Math.max(0.5F, (screenHeight - 16.0F) / 82.0F);
         return Math.min(ClientModules.getHudScale("TargetHUD"),
                 Math.min(maxWidthScale, maxHeightScale));
     }
 
     private static void drawHudItem(GuiGraphics graphics, Minecraft client, ItemStack stack,
                                     int x, int y) {
-        drawRoundedFill(graphics, x, y, 22, 22, 6, 0xFF3A3B4A);
-        drawRoundedFill(graphics, x + 1, y + 1, 20, 20, 5, 0xD9161924);
+        drawRoundedFill(graphics, x, y, 20, 20, 5, 0xFF3A3B4A);
+        drawRoundedFill(graphics, x + 1, y + 1, 18, 18, 4, 0xD9161924);
         if (stack.isEmpty()) {
             graphics.drawString(client.font, "–", x + 8, y + 7, 0xFF777483, false);
             return;
         }
-        graphics.renderItem(stack, x + 3, y + 3);
-        graphics.renderItemDecorations(client.font, stack, x + 3, y + 3);
+        graphics.renderItem(stack, x + 2, y + 2);
+        graphics.renderItemDecorations(client.font, stack, x + 2, y + 2);
     }
 
     private static void drawRoundedFill(GuiGraphics graphics, int x, int y, int width,
@@ -302,8 +302,8 @@ public final class NexusHud {
         boolean targetHudEnabled = ClientModules.isEnabled("TargetHUD");
         if (targetHudEnabled || includeDisabled) {
             float scale = targetHudEffectiveScale(client);
-            int width = Math.max(1, Math.round(324.0F * scale));
-            int height = Math.max(1, Math.round(96.0F * scale));
+            int width = Math.max(1, Math.round(232.0F * scale));
+            int height = Math.max(1, Math.round(82.0F * scale));
             int maxX = Math.max(0, screenWidth - width);
             int maxY = Math.max(0, screenHeight - height);
             int defaultX = Math.max(0, (screenWidth - width) / 2);
