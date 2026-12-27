@@ -31,34 +31,10 @@ import org.joml.Matrix4f;
 public final class NexusWorldRender {
     private static final int SEGMENTS = 64;
 
-    private static final RenderPipeline CHINA_HAT_PIPELINE =
-            RenderPipelinesInvoker.nexus$register(
-                    RenderPipeline.builder()
-                            .withLocation(Identifier.fromNamespaceAndPath(
-                                    NexusClient.MOD_ID, "pipeline/china_hat_solid"))
-                            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
-                            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
-                            .withVertexShader("core/position_color")
-                            .withFragmentShader("core/position_color")
-                            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
-                            .withCull(false)
-                            .withBlend(BlendFunction.TRANSLUCENT)
-                            .withDepthWrite(false)
-                            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                            .build()
-            );
+    // Use Minecraft's stable built-in quad layer for visible translucent world effects.
+    private static final RenderType CHINA_HAT_RENDER_TYPE = RenderTypes.debugQuads();
 
-    private static final RenderType CHINA_HAT_RENDER_TYPE =
-            RenderTypeInvoker.nexus$create(
-                    "nexus_china_hat_translucent",
-                    RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
-            );
-
-    private static final RenderType VISUAL_EFFECTS_RENDER_TYPE =
-            RenderTypeInvoker.nexus$create(
-                    "nexus_visual_effects_translucent",
-                    RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
-            );
+    private static final RenderType VISUAL_EFFECTS_RENDER_TYPE = RenderTypes.debugQuads();
 
     private static final RenderPipeline TARGET_ESP_PIPELINE =
             RenderPipelinesInvoker.nexus$register(
@@ -122,11 +98,15 @@ public final class NexusWorldRender {
 
     public static void register() {
         WorldRenderEvents.BEFORE_ENTITIES.register(NexusWorldRender::renderCustomSky);
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
+
+        // These effects are overlays: draw them after terrain and translucent layers
+        // so water/glass and later world passes cannot hide them.
+        WorldRenderEvents.END_MAIN.register(context -> {
             renderChinaHat(context);
             renderHitColor(context);
-            renderHitBoxes(context);
         });
+
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(NexusWorldRender::renderHitBoxes);
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(NexusWorldRender::renderBlockOverlay);
     }
 
