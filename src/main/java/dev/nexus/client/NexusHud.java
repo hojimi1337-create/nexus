@@ -284,7 +284,7 @@ public final class NexusHud {
 
         boolean arrayEnabled = ClientModules.isEnabled("ArrayList");
         if (arrayEnabled || includeDisabled) {
-            List<String> entries = getArrayListEntries(arrayEnabled);
+            List<String> entries = getArrayListEntries(client, arrayEnabled);
             int maxWidth = 0;
             for (String entry : entries) maxWidth = Math.max(maxWidth, client.font.width(entry) + 18);
             float scale = ClientModules.getHudScale("ArrayList");
