@@ -111,11 +111,7 @@ public final class ClientModules {
         killEffect = Boolean.parseBoolean(p.getProperty("killEffect", "false"));
         noRender = Boolean.parseBoolean(p.getProperty("noRender", "false"));
         fpsBoost = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
-        // Keep TargetHUD disabled on first launch until the renderer has been
-        // verified in-game. Users can enable it manually from the Render menu.
-        // Temporarily force TargetHUD off. A persisted true value from an older
-        // config must not reactivate the renderer while the crash is isolated.
-        targetHud = false;
+        targetHud = Boolean.parseBoolean(p.getProperty("targetHud", "false"));
         if (fpsBoost) FpsBoostOptimizer.load(p, client);
         noRenderFire = Boolean.parseBoolean(p.getProperty("noRenderFire", "true"));
         noRenderWeather = Boolean.parseBoolean(p.getProperty("noRenderWeather", "true"));
@@ -553,6 +549,7 @@ public final class ClientModules {
     }
 
     public static void tick(Minecraft client) {
+        FpsBoostOptimizer.applyPending(client);
         handleBinds(client);
         if (client.player == null) {
             if (zoomApplied) restoreFov(client);
