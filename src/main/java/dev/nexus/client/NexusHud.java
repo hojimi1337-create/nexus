@@ -83,70 +83,118 @@ public final class NexusHud {
     private static void renderTargetHud(GuiGraphics graphics, Minecraft client) {
         if (!ClientModules.isEnabled("TargetHUD")) return;
         if (!(client.hitResult instanceof EntityHitResult hit)) return;
-        if (!(hit.getEntity() instanceof LivingEntity target) || target == client.player || !target.isAlive()) return;
+        if (!(hit.getEntity() instanceof LivingEntity target)
+                || target == client.player || !target.isAlive()) return;
 
+        // Compact horizontal card, centered slightly below the crosshair.
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int panelWidth = 218;
-        int panelHeight = 142;
-        int x = Math.max(6, screenWidth - panelWidth - 10);
-        int y = Math.max(6, Math.min(screenHeight - panelHeight - 6, screenHeight / 2 - panelHeight / 2));
+        int panelWidth = 260;
+        int panelHeight = 78;
+        int x = Math.max(6, (screenWidth - panelWidth) / 2);
+        int y = Math.max(6, Math.min(screenHeight - panelHeight - 6, screenHeight / 2 + 30));
 
-        graphics.fill(x, y, x + panelWidth, y + panelHeight, 0xE510121B);
-        graphics.fill(x, y, x + panelWidth, y + 2, ClientModules.getThemeEndColor());
-        graphics.fill(x, y + 2, x + 2, y + panelHeight, 0xA030303A);
-
-        String name = trimHudText(client, target.getName().getString(), panelWidth - 20);
-        graphics.drawString(client.font, name, x + 9, y + 8, 0xFFF2EFF8, false);
+        drawRoundedFill(graphics, x, y, panelWidth, panelHeight, 9, 0xE90D0F18);
+        drawGradientLine(graphics, x + 9, y + 1, panelWidth - 18, 2,
+                0xFF925BFF, 0xFFFF5FAF);
+        drawGradientLine(graphics, x + 9, y + panelHeight - 2, panelWidth - 18, 1,
+                0xFF925BFF, 0xFFFF5FAF);
+        graphics.fill(x + 1, y + 9, x + 3, y + panelHeight - 9, 0xFF925BFF);
+        graphics.fill(x + panelWidth - 3, y + 9, x + panelWidth - 1,
+                y + panelHeight - 9, 0xFFFF5FAF);
 
         float maxHealth = Math.max(1.0F, target.getMaxHealth());
         float health = Math.max(0.0F, Math.min(maxHealth, target.getHealth()));
         float ratio = health / maxHealth;
-        String hpText = "HP  " + formatHealth(health) + " / " + formatHealth(maxHealth);
-        graphics.drawString(client.font, hpText, x + 9, y + 25, 0xFFE5E1EA, false);
-        int barX = x + 9;
-        int barY = y + 39;
-        int barWidth = panelWidth - 18;
-        graphics.fill(barX, barY, barX + barWidth, barY + 5, 0xFF35333D);
-        int healthColor = ratio > 0.6F ? 0xFF45D58A : ratio > 0.3F ? 0xFFFFB84D : 0xFFFF626D;
-        graphics.fill(barX, barY, barX + Math.round(barWidth * ratio), barY + 5, healthColor);
+        String hpText = formatHealth(health) + " HP";
+        int hpWidth = client.font.width(hpText);
+        String name = trimHudText(client, target.getName().getString(),
+                panelWidth - 24 - hpWidth - 16);
 
-        graphics.drawString(client.font, "ARMOR", x + 9, y + 51, 0xFF9D99A6, false);
+        graphics.drawString(client.font, name, x + 12, y + 9, 0xFFF5F1FF, false);
+        graphics.drawString(client.font, hpText, x + panelWidth - 12 - hpWidth,
+                y + 9, 0xFFE9E3F2, false);
+
+        int barX = x + 12;
+        int barY = y + 26;
+        int barWidth = panelWidth - 24;
+        drawRoundedFill(graphics, barX, barY, barWidth, 5, 2, 0xFF302B3A);
+        int healthColor = ratio > 0.6F ? 0xFF62E6A3
+                : ratio > 0.3F ? 0xFFFFC45C : 0xFFFF657E;
+        int filled = Math.round(barWidth * ratio);
+        if (filled > 0) {
+            drawRoundedFill(graphics, barX, barY, Math.max(2, filled), 5, 2, healthColor);
+        }
+
+        graphics.drawString(client.font, "ARMOR", x + 12, y + 39, 0xFFA9A2B6, false);
+        graphics.drawString(client.font, "MAIN", x + 115, y + 39, 0xFFA9A2B6, false);
+        graphics.drawString(client.font, "OFF", x + 151, y + 39, 0xFFA9A2B6, false);
+
         EquipmentSlot[] armorSlots = {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
         };
-        String[] armorLabels = {"H", "C", "L", "F"};
         for (int i = 0; i < armorSlots.length; i++) {
-            int cellX = x + 12 + i * 47;
-            int cellY = y + 61;
-            graphics.fill(cellX, cellY, cellX + 30, cellY + 31, 0xB9252731);
-            ItemStack stack = target.getItemBySlot(armorSlots[i]);
-            drawTargetItem(graphics, client, stack, cellX + 7, cellY + 3);
-            graphics.drawString(client.font, armorLabels[i], cellX + 11, cellY + 21, 0xFF8F8B98, false);
+            drawHudItem(graphics, client, target.getItemBySlot(armorSlots[i]),
+                    x + 12 + i * 20, y + 51);
         }
 
-        graphics.drawString(client.font, "HANDS", x + 9, y + 96, 0xFF9D99A6, false);
-        drawHandItem(graphics, client, target.getMainHandItem(), x + 9, y + 107, "MAIN");
-        drawHandItem(graphics, client, target.getOffhandItem(), x + 111, y + 107, "OFF");
+        graphics.fill(x + 99, y + 51, x + 100, y + 69, 0x665D566B);
+        drawHudItem(graphics, client, target.getMainHandItem(), x + 113, y + 51);
+        drawHudItem(graphics, client, target.getOffhandItem(), x + 149, y + 51);
     }
 
-    private static void drawHandItem(GuiGraphics graphics, Minecraft client, ItemStack stack,
-                                     int x, int y, String label) {
-        graphics.fill(x, y, x + 98, y + 27, 0xB9252731);
-        drawTargetItem(graphics, client, stack, x + 3, y + 5);
-        graphics.drawString(client.font, label, x + 23, y + 4, 0xFF8F8B98, false);
-        String itemName = stack.isEmpty() ? "Empty" : stack.getHoverName().getString();
-        graphics.drawString(client.font, trimHudText(client, itemName, 70),
-                x + 23, y + 13, 0xFFE5E1EA, false);
-    }
-
-    private static void drawTargetItem(GuiGraphics graphics, Minecraft client, ItemStack stack, int x, int y) {
+    private static void drawHudItem(GuiGraphics graphics, Minecraft client, ItemStack stack,
+                                    int x, int y) {
+        drawRoundedFill(graphics, x, y, 18, 18, 4, 0xC9232531);
         if (stack.isEmpty()) {
-            graphics.drawString(client.font, "-", x + 4, y + 5, 0xFF77737E, false);
+            graphics.drawString(client.font, "-", x + 6, y + 5, 0xFF777180, false);
             return;
         }
-        graphics.renderItem(stack, x, y);
-        graphics.renderItemDecorations(client.font, stack, x, y);
+        graphics.renderItem(stack, x + 1, y + 1);
+        graphics.renderItemDecorations(client.font, stack, x + 1, y + 1);
+    }
+
+    private static void drawRoundedFill(GuiGraphics graphics, int x, int y, int width,
+                                        int height, int radius, int color) {
+        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
+        for (int row = 0; row < height; row++) {
+            int inset = 0;
+            if (r > 0 && row < r) {
+                double dy = r - row - 0.5D;
+                inset = r - (int)Math.floor(Math.sqrt(Math.max(0.0D, r * r - dy * dy)));
+            } else if (r > 0 && row >= height - r) {
+                double dy = row - (height - r) + 0.5D;
+                inset = r - (int)Math.floor(Math.sqrt(Math.max(0.0D, r * r - dy * dy)));
+            }
+            graphics.fill(x + inset, y + row, x + width - inset, y + row + 1, color);
+        }
+    }
+
+    private static void drawGradientLine(GuiGraphics graphics, int x, int y, int width,
+                                         int height, int startColor, int endColor) {
+        int segments = Math.max(1, (width + 7) / 8);
+        for (int i = 0; i < segments; i++) {
+            int left = x + i * width / segments;
+            int right = x + (i + 1) * width / segments;
+            float amount = segments <= 1 ? 0.0F : i / (float)(segments - 1);
+            graphics.fill(left, y, right, y + height, mixColor(startColor, endColor, amount));
+        }
+    }
+
+    private static int mixColor(int first, int second, float amount) {
+        int a = (first >>> 24) & 0xFF;
+        int r1 = (first >>> 16) & 0xFF;
+        int g1 = (first >>> 8) & 0xFF;
+        int b1 = first & 0xFF;
+        int a2 = (second >>> 24) & 0xFF;
+        int r2 = (second >>> 16) & 0xFF;
+        int g2 = (second >>> 8) & 0xFF;
+        int b2 = second & 0xFF;
+        int alpha = Math.round(a + (a2 - a) * amount);
+        int red = Math.round(r1 + (r2 - r1) * amount);
+        int green = Math.round(g1 + (g2 - g1) * amount);
+        int blue = Math.round(b1 + (b2 - b1) * amount);
+        return (alpha << 24) | (red << 16) | (green << 8) | blue;
     }
 
     private static String trimHudText(Minecraft client, String value, int maxWidth) {
