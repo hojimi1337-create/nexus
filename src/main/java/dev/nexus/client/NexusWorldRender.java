@@ -232,8 +232,14 @@ public final class NexusWorldRender {
     private static void drawHitBoxLine(VertexConsumer consumer, Matrix4f matrix,
                                        float x0, float y0, float z0,
                                        float x1, float y1, float z1, int color) {
-        consumer.addVertex(matrix, x0, y0, z0).setColor(color).setNormal(0.0F, 1.0F, 0.0F);
-        consumer.addVertex(matrix, x1, y1, z1).setColor(color).setNormal(0.0F, 1.0F, 0.0F);
+        consumer.addVertex(matrix, x0, y0, z0)
+                .setColor(color)
+                .setNormal(0.0F, 1.0F, 0.0F)
+                .setLineWidth(1.0F);
+        consumer.addVertex(matrix, x1, y1, z1)
+                .setColor(color)
+                .setNormal(0.0F, 1.0F, 0.0F)
+                .setLineWidth(1.0F);
     }
 
     private static void renderChinaHat(WorldRenderContext context) {
