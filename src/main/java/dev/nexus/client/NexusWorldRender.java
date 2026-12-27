@@ -54,6 +54,12 @@ public final class NexusWorldRender {
                     RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
             );
 
+    private static final RenderType VISUAL_EFFECTS_RENDER_TYPE =
+            RenderTypeInvoker.nexus$create(
+                    "nexus_visual_effects_translucent",
+                    RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
+            );
+
     private static final RenderPipeline CUSTOM_SKY_PIPELINE =
             RenderPipelinesInvoker.nexus$register(
                     RenderPipeline.builder()
@@ -83,6 +89,10 @@ public final class NexusWorldRender {
         return CHINA_HAT_RENDER_TYPE;
     }
 
+    static RenderType getVisualEffectsRenderType() {
+        return VISUAL_EFFECTS_RENDER_TYPE;
+    }
+
     public static void register() {
         WorldRenderEvents.BEFORE_ENTITIES.register(NexusWorldRender::renderCustomSky);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
@@ -102,7 +112,9 @@ public final class NexusWorldRender {
 
         VertexConsumer sky = consumers.getBuffer(CUSTOM_SKY_RENDER_TYPE);
         Matrix4f matrix = matrices.last().pose();
-        final float radius = 256.0F;
+        Minecraft client = Minecraft.getInstance();
+        final float radius = Math.max(128.0F,
+                Math.min(768.0F, client.options.renderDistance().get() * 16.0F + 64.0F));
         final int bands = 12;
         final int segments = 64;
         final double halfPi = Math.PI * 0.5;
