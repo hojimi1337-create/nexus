@@ -144,7 +144,7 @@ public final class HudLayoutEditor {
             graphics.drawString(client.font,tag,x+3,y-12,0xFFF0EDF7,false);
         }
         renderHandPreviews(graphics, client);
-        String hint="HUD EDITOR  ·  DRAG THE ARMS  ·  WHEEL UP = FARTHER  ·  WHEEL DOWN = CLOSER";
+        String hint="HUD EDITOR  ·  DRAG HUD / ARMS  ·  WHEEL OVER HUD = SIZE  ·  WHEEL OVER ARMS = DEPTH";
         int tw=client.font.width(hint), sw=client.getWindow().getGuiScaledWidth();
         graphics.fill((sw-tw)/2-8,8,(sw+tw)/2+8,25,0xD9101119);
         graphics.drawString(client.font,hint,(sw-tw)/2,13,0xFFEAE7F2,false);
