@@ -62,6 +62,7 @@ public final class NexusWorldRender {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
             renderChinaHat(context);
             renderHitColor(context);
+            renderHitBoxes(context);
         });
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(NexusWorldRender::renderBlockOverlay);
     }
@@ -156,6 +157,83 @@ public final class NexusWorldRender {
         addQuad(consumer, matrix, x1,y0,z1,color, x1,y1,z1,color, x0,y1,z1,color, x0,y0,z1,color);
         addQuad(consumer, matrix, x0,y0,z1,color, x0,y1,z1,color, x0,y1,z0,color, x0,y0,z0,color);
         addQuad(consumer, matrix, x1,y0,z0,color, x1,y1,z0,color, x1,y1,z1,color, x1,y0,z1,color);
+    }
+
+    private static void renderHitBoxes(WorldRenderContext context) {
+        if (!ClientModules.isEnabled("HitBox")) return;
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || client.player == null) return;
+
+        var consumers = context.consumers();
+        PoseStack matrices = context.matrices();
+        if (consumers == null || matrices == null) return;
+
+        Camera camera = context.gameRenderer().getMainCamera();
+        Vec3 cameraPosition = camera.position();
+        float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        VertexConsumer lines = consumers.getBuffer(RenderTypes.lines());
+
+        // Limit collection to the nearby world to avoid walking every loaded entity.
+        var nearby = client.level.getOtherEntities(
+                client.player,
+                client.player.getBoundingBox().inflate(64.0),
+                entity -> !entity.isRemoved() && !entity.isSpectator()
+        );
+
+        for (Entity entity : nearby) {
+            AABB worldBox = entity.getBoundingBox();
+            Vec3 interpolated = entity.getPosition(partialTick);
+            AABB localBox = new AABB(
+                    worldBox.minX - entity.getX(), worldBox.minY - entity.getY(),
+                    worldBox.minZ - entity.getZ(), worldBox.maxX - entity.getX(),
+                    worldBox.maxY - entity.getY(), worldBox.maxZ - entity.getZ()
+            );
+
+            int color = entity instanceof net.minecraft.world.entity.player.Player
+                    ? 0xFFFF6B9C : 0xFF63D8C8;
+
+            matrices.pushPose();
+            try {
+                matrices.translate(
+                        interpolated.x - cameraPosition.x,
+                        interpolated.y - cameraPosition.y,
+                        interpolated.z - cameraPosition.z
+                );
+                drawHitBoxLines(lines, matrices.last().pose(), localBox, color);
+            } finally {
+                matrices.popPose();
+            }
+        }
+    }
+
+    private static void drawHitBoxLines(VertexConsumer consumer, Matrix4f matrix,
+                                        AABB box, int color) {
+        float x0 = (float)box.minX, y0 = (float)box.minY, z0 = (float)box.minZ;
+        float x1 = (float)box.maxX, y1 = (float)box.maxY, z1 = (float)box.maxZ;
+
+        // Four lower and four upper edges.
+        drawHitBoxLine(consumer, matrix, x0, y0, z0, x1, y0, z0, color);
+        drawHitBoxLine(consumer, matrix, x1, y0, z0, x1, y0, z1, color);
+        drawHitBoxLine(consumer, matrix, x1, y0, z1, x0, y0, z1, color);
+        drawHitBoxLine(consumer, matrix, x0, y0, z1, x0, y0, z0, color);
+        drawHitBoxLine(consumer, matrix, x0, y1, z0, x1, y1, z0, color);
+        drawHitBoxLine(consumer, matrix, x1, y1, z0, x1, y1, z1, color);
+        drawHitBoxLine(consumer, matrix, x1, y1, z1, x0, y1, z1, color);
+        drawHitBoxLine(consumer, matrix, x0, y1, z1, x0, y1, z0, color);
+
+        // Four vertical edges.
+        drawHitBoxLine(consumer, matrix, x0, y0, z0, x0, y1, z0, color);
+        drawHitBoxLine(consumer, matrix, x1, y0, z0, x1, y1, z0, color);
+        drawHitBoxLine(consumer, matrix, x1, y0, z1, x1, y1, z1, color);
+        drawHitBoxLine(consumer, matrix, x0, y0, z1, x0, y1, z1, color);
+    }
+
+    private static void drawHitBoxLine(VertexConsumer consumer, Matrix4f matrix,
+                                       float x0, float y0, float z0,
+                                       float x1, float y1, float z1, int color) {
+        consumer.addVertex(matrix, x0, y0, z0).setColor(color).setNormal(0.0F, 1.0F, 0.0F);
+        consumer.addVertex(matrix, x1, y1, z1).setColor(color).setNormal(0.0F, 1.0F, 0.0F);
     }
 
     private static void renderChinaHat(WorldRenderContext context) {
