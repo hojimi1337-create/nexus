@@ -28,8 +28,7 @@ public final class NexusHud {
                     if (client.player == null || client.options.hideGui) return;
                     boolean editing = client.screen instanceof ChatScreen || client.screen instanceof InventoryScreen;
                     renderMovableHud(graphics, client, getEditorBounds(client, editing));
-                    // TargetHUD is temporarily not rendered while investigating a
-                    // client-side crash reported after its introduction.
+                    if (!editing) renderTargetHud(graphics, client);
                 }
         );
 
