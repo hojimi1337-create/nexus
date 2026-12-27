@@ -28,7 +28,7 @@ public final class ClientModules {
     private static boolean tabAnimation = true, chatAnimation = true, hotbarAnimation = true;
     private static boolean hitBubble, itemPhysic, jumpCircles, hitParticles, targetEsp, worldParticles, killEffect;
     private static boolean noRender, noRenderFire = true, noRenderWeather = true, noRenderParticles = true;
-    private static boolean fpsBoost, targetHud, hitBox;
+    private static boolean fpsBoost, targetHud, hitBox, customSky;
     private static int killEffectStyle;
     private static final String[] KILL_EFFECT_STYLES = {"SHOCKWAVE", "SOUL_RISE", "BURST", "FIREWORK"};
     private static int brightness = 16, zoomFov = 30;
@@ -38,7 +38,8 @@ public final class ClientModules {
     private static int chinaHatSize = 100;
     private static int particleLimit = 300;
     private static int arrayListMaxEntries = 18;
-    private static int targetEspMode;
+    private static int targetEspMode, customSkyStyle;
+    private static final String[] CUSTOM_SKY_STYLES = {"NEBULA", "OCEAN", "SUNSET", "MINT"};
     private static final String[] TARGET_ESP_MODES = {
             "GHOSTS", "CIRCLE", "SQUARE", "ORBIT", "RINGS", "RIBBONS", "SCANNER"
     };
@@ -64,7 +65,7 @@ public final class ClientModules {
             "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList",
             "ChinaHat", "AspectRatio", "Crosshair", "FreeLook",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
-            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD", "HitBox"
+            "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD", "HitBox", "CustomSky"
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
@@ -115,6 +116,8 @@ public final class ClientModules {
         fpsBoost = Boolean.parseBoolean(p.getProperty("fpsBoost", "false"));
         targetHud = Boolean.parseBoolean(p.getProperty("targetHud", "false"));
         hitBox = Boolean.parseBoolean(p.getProperty("hitBox", "false"));
+        customSky = Boolean.parseBoolean(p.getProperty("customSky", "false"));
+        customSkyStyle = clamp(parseInt(p.getProperty("customSkyStyle"), 0), 0, CUSTOM_SKY_STYLES.length - 1);
         if (fpsBoost) FpsBoostOptimizer.load(p, client);
         noRenderFire = Boolean.parseBoolean(p.getProperty("noRenderFire", "true"));
         noRenderWeather = Boolean.parseBoolean(p.getProperty("noRenderWeather", "true"));
@@ -202,6 +205,8 @@ public final class ClientModules {
         p.setProperty("fpsBoost", Boolean.toString(fpsBoost));
         p.setProperty("targetHud", Boolean.toString(targetHud));
         p.setProperty("hitBox", Boolean.toString(hitBox));
+        p.setProperty("customSky", Boolean.toString(customSky));
+        p.setProperty("customSkyStyle", Integer.toString(customSkyStyle));
         p.setProperty("targetHud.configured", "true");
         FpsBoostOptimizer.writeTo(p);
         p.setProperty("noRenderFire", Boolean.toString(noRenderFire));
@@ -331,6 +336,7 @@ public final class ClientModules {
             case "FPSBoost" -> fpsBoost;
             case "TargetHUD" -> targetHud;
             case "HitBox" -> hitBox;
+            case "CustomSky" -> customSky;
             default -> false;
         };
     }
@@ -389,6 +395,7 @@ public final class ClientModules {
             }
             case "TargetHUD" -> targetHud = !targetHud;
             case "HitBox" -> hitBox = !hitBox;
+            case "CustomSky" -> customSky = !customSky;
         }
         save();
     }
@@ -429,7 +436,7 @@ public final class ClientModules {
         List<String> enabled = new ArrayList<>();
         for (String name : new String[]{"FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
                 "Crosshair", "FreeLook", "BlockOverlay", "HitColor",
-                "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "HitBox"})
+                "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "HitBox", "CustomSky"})
             if (isEnabled(name)) enabled.add(name);
         return enabled;
     }
@@ -444,6 +451,12 @@ public final class ClientModules {
         save();
     }
     public static int getParticleLimit() { return particleLimit; }
+    public static int getCustomSkyStyle() { return customSkyStyle; }
+    public static String getCustomSkyStyleName() { return CUSTOM_SKY_STYLES[customSkyStyle]; }
+    public static void cycleCustomSkyStyle() {
+        customSkyStyle = (customSkyStyle + 1) % CUSTOM_SKY_STYLES.length;
+        save();
+    }
     public static int getArrayListMaxEntries() { return arrayListMaxEntries; }
     public static void setArrayListMaxEntries(int value) {
         arrayListMaxEntries = clamp(value, 1, 18);
