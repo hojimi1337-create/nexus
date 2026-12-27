@@ -45,7 +45,8 @@ public final class NexusVisualEffects {
     private NexusVisualEffects() {}
 
     public static void register() {
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(NexusVisualEffects::render);
+        // Render after the main world pass so target overlays and particles remain visible.
+        WorldRenderEvents.END_MAIN.register(NexusVisualEffects::render);
     }
 
     public static void tick(Minecraft client) {
