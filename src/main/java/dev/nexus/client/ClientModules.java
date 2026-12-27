@@ -67,7 +67,7 @@ public final class ClientModules {
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
     private static final Set<Integer> HELD_BINDS = new HashSet<>();
-    private static final String[] HUD_POSITION_NAMES = {"FPS", "Coordinates", "ArrayList"};
+    private static final String[] HUD_POSITION_NAMES = {"FPS", "Coordinates", "ArrayList", "TargetHUD"};
     private static final Map<String, Float> HUD_POS_X = new HashMap<>();
     private static final Map<String, Float> HUD_POS_Y = new HashMap<>();
     private static final Map<String, Float> HUD_SCALE = new HashMap<>();
@@ -244,7 +244,7 @@ public final class ClientModules {
     }
 
     public static void setHudPosition(String name, int x, int y, int maxX, int maxY) {
-        if (!"FPS".equals(name) && !"Coordinates".equals(name) && !"ArrayList".equals(name)) return;
+        if (!"FPS".equals(name) && !"Coordinates".equals(name) && !"ArrayList".equals(name) && !"TargetHUD".equals(name)) return;
         HUD_POS_X.put(name, maxX <= 0 ? 0.0F : clamp(x / (float)maxX, 0.0F, 1.0F));
         HUD_POS_Y.put(name, maxY <= 0 ? 0.0F : clamp(y / (float)maxY, 0.0F, 1.0F));
     }
@@ -254,7 +254,7 @@ public final class ClientModules {
     }
 
     public static void adjustHudScale(String name, double scrollY) {
-        if (!"FPS".equals(name) && !"Coordinates".equals(name) && !"ArrayList".equals(name)) return;
+        if (!"FPS".equals(name) && !"Coordinates".equals(name) && !"ArrayList".equals(name) && !"TargetHUD".equals(name)) return;
         if (scrollY == 0.0) return;
         int steps = Math.max(1, Math.min(5, (int)Math.ceil(Math.abs(scrollY))));
         float change = 0.1F * steps * (scrollY > 0.0 ? 1.0F : -1.0F);
