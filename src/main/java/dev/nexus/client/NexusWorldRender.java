@@ -60,6 +60,29 @@ public final class NexusWorldRender {
                     RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
             );
 
+    private static final RenderPipeline TARGET_ESP_PIPELINE =
+            RenderPipelinesInvoker.nexus$register(
+                    RenderPipeline.builder()
+                            .withLocation(Identifier.fromNamespaceAndPath(
+                                    NexusClient.MOD_ID, "pipeline/target_esp"))
+                            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+                            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+                            .withVertexShader("core/position_color")
+                            .withFragmentShader("core/position_color")
+                            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                            .withCull(false)
+                            .withBlend(BlendFunction.TRANSLUCENT)
+                            .withDepthWrite(false)
+                            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
+                            .build()
+            );
+
+    private static final RenderType TARGET_ESP_RENDER_TYPE =
+            RenderTypeInvoker.nexus$create(
+                    "nexus_target_esp_overlay",
+                    RenderSetup.builder(TARGET_ESP_PIPELINE).sortOnUpload().createRenderSetup()
+            );
+
     private static final RenderPipeline CUSTOM_SKY_PIPELINE =
             RenderPipelinesInvoker.nexus$register(
                     RenderPipeline.builder()
@@ -91,6 +114,10 @@ public final class NexusWorldRender {
 
     static RenderType getVisualEffectsRenderType() {
         return VISUAL_EFFECTS_RENDER_TYPE;
+    }
+
+    static RenderType getTargetEspRenderType() {
+        return TARGET_ESP_RENDER_TYPE;
     }
 
     public static void register() {
