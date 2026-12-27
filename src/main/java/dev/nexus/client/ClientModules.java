@@ -37,6 +37,7 @@ public final class ClientModules {
     private static int blockOverlayOpacity = 72;
     private static int chinaHatSize = 100;
     private static int particleLimit = 300;
+    private static int arrayListMaxEntries = 18;
     private static int targetEspMode;
     private static final String[] TARGET_ESP_MODES = {
             "GHOSTS", "CIRCLE", "SQUARE", "ORBIT", "RINGS", "RIBBONS", "SCANNER"
@@ -101,6 +102,7 @@ public final class ClientModules {
         blockOverlayOpacity = clamp(parseInt(p.getProperty("blockOverlayOpacity"), 72), 24, 150);
         chinaHatSize = clamp(parseInt(p.getProperty("chinaHatSize"), 100), 60, 160);
         particleLimit = clamp(parseInt(p.getProperty("particleLimit"), 300), 80, 800);
+        arrayListMaxEntries = clamp(parseInt(p.getProperty("arrayListMaxEntries"), 18), 1, 18);
         targetEspMode = clamp(parseInt(p.getProperty("targetEspMode"), 0), 0, TARGET_ESP_MODES.length - 1);
         hitBubble = Boolean.parseBoolean(p.getProperty("hitBubble", "false"));
         itemPhysic = Boolean.parseBoolean(p.getProperty("itemPhysic", "false"));
@@ -187,6 +189,7 @@ public final class ClientModules {
         p.setProperty("blockOverlayOpacity", Integer.toString(blockOverlayOpacity));
         p.setProperty("chinaHatSize", Integer.toString(chinaHatSize));
         p.setProperty("particleLimit", Integer.toString(particleLimit));
+        p.setProperty("arrayListMaxEntries", Integer.toString(arrayListMaxEntries));
         p.setProperty("targetEspMode", Integer.toString(targetEspMode));
         p.setProperty("hitBubble", Boolean.toString(hitBubble));
         p.setProperty("itemPhysic", Boolean.toString(itemPhysic));
@@ -441,6 +444,11 @@ public final class ClientModules {
         save();
     }
     public static int getParticleLimit() { return particleLimit; }
+    public static int getArrayListMaxEntries() { return arrayListMaxEntries; }
+    public static void setArrayListMaxEntries(int value) {
+        arrayListMaxEntries = clamp(value, 1, 18);
+        save();
+    }
     public static void setParticleLimit(int value) {
         particleLimit = clamp(value, 80, 800);
         save();
