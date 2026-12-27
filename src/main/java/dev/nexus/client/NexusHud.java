@@ -8,7 +8,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 
@@ -83,12 +83,12 @@ public final class NexusHud {
     private static void renderTargetHud(GuiGraphics graphics, Minecraft client) {
         if (!ClientModules.isEnabled("TargetHUD")) return;
         if (!(client.hitResult instanceof EntityHitResult hit)) return;
-        if (!(hit.getEntity() instanceof Player target) || target == client.player || !target.isAlive()) return;
+        if (!(hit.getEntity() instanceof LivingEntity target) || target == client.player || !target.isAlive()) return;
 
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int panelWidth = 190;
-        int panelHeight = 104;
+        int panelWidth = 218;
+        int panelHeight = 142;
         int x = Math.max(6, screenWidth - panelWidth - 10);
         int y = Math.max(6, Math.min(screenHeight - panelHeight - 6, screenHeight / 2 - panelHeight / 2));
 
@@ -117,13 +117,27 @@ public final class NexusHud {
         };
         String[] armorLabels = {"H", "C", "L", "F"};
         for (int i = 0; i < armorSlots.length; i++) {
-            int cellX = x + 12 + i * 40;
-            int cellY = y + 63;
-            graphics.fill(cellX, cellY, cellX + 28, cellY + 27, 0xB9252731);
+            int cellX = x + 12 + i * 47;
+            int cellY = y + 61;
+            graphics.fill(cellX, cellY, cellX + 30, cellY + 31, 0xB9252731);
             ItemStack stack = target.getItemBySlot(armorSlots[i]);
-            drawTargetItem(graphics, client, stack, cellX + 6, cellY + 5);
-            graphics.drawString(client.font, armorLabels[i], cellX + 11, cellY + 18, 0xFF8F8B98, false);
+            drawTargetItem(graphics, client, stack, cellX + 7, cellY + 3);
+            graphics.drawString(client.font, armorLabels[i], cellX + 11, cellY + 21, 0xFF8F8B98, false);
         }
+
+        graphics.drawString(client.font, "HANDS", x + 9, y + 96, 0xFF9D99A6, false);
+        drawHandItem(graphics, client, target.getMainHandItem(), x + 9, y + 107, "MAIN");
+        drawHandItem(graphics, client, target.getOffhandItem(), x + 111, y + 107, "OFF");
+    }
+
+    private static void drawHandItem(GuiGraphics graphics, Minecraft client, ItemStack stack,
+                                     int x, int y, String label) {
+        graphics.fill(x, y, x + 98, y + 27, 0xB9252731);
+        drawTargetItem(graphics, client, stack, x + 3, y + 5);
+        graphics.drawString(client.font, label, x + 23, y + 4, 0xFF8F8B98, false);
+        String itemName = stack.isEmpty() ? "Empty" : stack.getHoverName().getString();
+        graphics.drawString(client.font, trimHudText(client, itemName, 70),
+                x + 23, y + 13, 0xFFE5E1EA, false);
     }
 
     private static void drawTargetItem(GuiGraphics graphics, Minecraft client, ItemStack stack, int x, int y) {
