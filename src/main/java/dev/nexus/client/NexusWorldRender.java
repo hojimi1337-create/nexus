@@ -2,7 +2,6 @@ package dev.nexus.client;
 
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.math.Axis;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -185,21 +184,6 @@ public final class NexusWorldRender {
                     playerPosition.y + player.getBbHeight() + 0.075 - cameraPosition.y,
                     playerPosition.z - cameraPosition.z
             );
-
-            // Darken the player's head while China Hat is active. The shell is
-            // slightly expanded to sit over the skin surface without z-fighting.
-            matrices.pushPose();
-            try {
-                matrices.translate(0.0, player.getBbHeight() - 0.25, 0.0);
-                matrices.mulPose(Axis.YP.rotationDegrees(-player.getYRot()));
-                Matrix4f headMatrix = matrices.last().pose();
-                VertexConsumer headShade = consumers.getBuffer(CHINA_HAT_RENDER_TYPE);
-                drawBox(headShade, headMatrix,
-                        -0.258, -0.258, -0.258,
-                         0.258,  0.258,  0.258, 0x88000000);
-            } finally {
-                matrices.popPose();
-            }
 
             Matrix4f matrix = matrices.last().pose();
             VertexConsumer hat = consumers.getBuffer(CHINA_HAT_RENDER_TYPE);
