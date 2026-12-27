@@ -27,8 +27,7 @@ public final class NexusHud {
                     Minecraft client = Minecraft.getInstance();
                     if (client.player == null || client.options.hideGui) return;
                     boolean editing = client.screen instanceof ChatScreen || client.screen instanceof InventoryScreen;
-                    renderMovableHud(graphics, client, getEditorBounds(client, editing));
-                    if (!editing) renderTargetHud(graphics, client);
+                    renderMovableHud(graphics, client, getEditorBounds(client, editing), editing);
                 }
         );
 
@@ -44,7 +43,7 @@ public final class NexusHud {
     }
 
     private static void renderMovableHud(GuiGraphics graphics, Minecraft client,
-                                         List<HudElementBounds> bounds) {
+                                         List<HudElementBounds> bounds, boolean editing) {
         for (HudElementBounds box : bounds) {
             switch (box.id()) {
                 case "FPS" -> drawScaledPanel(graphics, client, "FPS",
@@ -75,55 +74,63 @@ public final class NexusHud {
                     }
                     graphics.pose().popMatrix();
                 }
+                case "TargetHUD" -> {
+                    LivingEntity target = null;
+                    if (editing) {
+                        target = client.player;
+                    } else if (client.hitResult instanceof EntityHitResult hit
+                            && hit.getEntity() instanceof LivingEntity living
+                            && living != client.player && living.isAlive()) {
+                        target = living;
+                    }
+                    if (target != null) renderTargetHud(graphics, client, target, box, editing);
+                }
             }
         }
     }
 
 
-    private static void renderTargetHud(GuiGraphics graphics, Minecraft client) {
-        if (!ClientModules.isEnabled("TargetHUD")) return;
-        if (!(client.hitResult instanceof EntityHitResult hit)) return;
-        if (!(hit.getEntity() instanceof LivingEntity target)
-                || target == client.player || !target.isAlive()) return;
-
-        int screenWidth = client.getWindow().getGuiScaledWidth();
-        int screenHeight = client.getWindow().getGuiScaledHeight();
-        int panelWidth = Math.min(324, screenWidth - 16);
+    private static void renderTargetHud(GuiGraphics graphics, Minecraft client,
+                                         LivingEntity target, HudElementBounds bounds,
+                                         boolean preview) {
+        int panelWidth = 324;
         int panelHeight = 96;
-        if (panelWidth < 260) return;
+        float scale = targetHudEffectiveScale(client);
 
-        int x = (screenWidth - panelWidth) / 2;
-        int y = Math.max(6, Math.min(screenHeight - panelHeight - 6, screenHeight / 2 + 30));
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(bounds.x(), bounds.y());
+        graphics.pose().scale(scale, scale);
 
         // Layered rounded surfaces create a soft shadow and a subtle edge.
-        drawRoundedFill(graphics, x + 2, y + 3, panelWidth, panelHeight, 13, 0x55000000);
-        drawRoundedFill(graphics, x, y, panelWidth, panelHeight, 13, 0xFF343044);
-        drawRoundedFill(graphics, x + 1, y + 1, panelWidth - 2, panelHeight - 2,
+        drawRoundedFill(graphics, 2, 3, panelWidth, panelHeight, 13, 0x55000000);
+        drawRoundedFill(graphics, 0, 0, panelWidth, panelHeight, 13, 0xFF343044);
+        drawRoundedFill(graphics, 1, 1, panelWidth - 2, panelHeight - 2,
                 12, 0xF20E111A);
-        drawGradientLine(graphics, x + 14, y + 1, panelWidth - 28, 2,
+        drawGradientLine(graphics, 14, 1, panelWidth - 28, 2,
                 0xFF9B70FF, 0xFFFF70B8);
 
         float maxHealth = Math.max(1.0F, target.getMaxHealth());
         float health = Math.max(0.0F, Math.min(maxHealth, target.getHealth()));
         float ratio = health / maxHealth;
 
-        String name = trimHudText(client, target.getName().getString(), panelWidth / 2 - 30);
-        graphics.drawString(client.font, name, x + 14, y + 10, 0xFFF6F3FC, false);
+        String displayName = preview ? "Target preview" : target.getName().getString();
+        String name = trimHudText(client, displayName, panelWidth / 2 - 30);
+        graphics.drawString(client.font, name, 14, 10, 0xFFF6F3FC, false);
 
         boolean playerTarget = target instanceof net.minecraft.world.entity.player.Player;
-        String targetType = playerTarget ? "PLAYER" : "MOB";
+        String targetType = preview ? "PREVIEW" : playerTarget ? "PLAYER" : "MOB";
         int typeWidth = client.font.width(targetType) + 12;
-        drawRoundedFill(graphics, x + 14, y + 25, typeWidth, 13, 6, 0xFF272431);
-        graphics.drawString(client.font, targetType, x + 20, y + 28,
+        drawRoundedFill(graphics, 14, 25, typeWidth, 13, 6, 0xFF272431);
+        graphics.drawString(client.font, targetType, 20, 28,
                 playerTarget ? 0xFFBFA6FF : 0xFF8FDCC2, false);
 
         String hpText = formatHealth(health) + " / " + formatHealth(maxHealth) + " HP";
         int hpWidth = client.font.width(hpText);
-        graphics.drawString(client.font, hpText, x + panelWidth - 14 - hpWidth,
-                y + 27, 0xFFE6E2EF, false);
+        graphics.drawString(client.font, hpText, panelWidth - 14 - hpWidth,
+                27, 0xFFE6E2EF, false);
 
-        int barX = x + 14;
-        int barY = y + 43;
+        int barX = 14;
+        int barY = 43;
         int barWidth = panelWidth - 28;
         drawRoundedFill(graphics, barX, barY, barWidth, 6, 3, 0xFF292633);
         int healthColor = ratio > 0.6F ? 0xFF65DDA5
@@ -136,27 +143,38 @@ public final class NexusHud {
         EquipmentSlot[] armorSlots = {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
         };
-        int armorStart = x + 52;
-        int slotY = y + 66;
+        int armorStart = 52;
+        int slotY = 66;
         int armorGroupWidth = 4 * 22 + 3 * 5;
         String armorLabel = "ARMOR";
         graphics.drawString(client.font, armorLabel,
                 armorStart + (armorGroupWidth - client.font.width(armorLabel)) / 2,
-                y + 54, 0xFFAAA5B8, false);
+                54, 0xFFAAA5B8, false);
 
         for (int i = 0; i < armorSlots.length; i++) {
             drawHudItem(graphics, client, target.getItemBySlot(armorSlots[i]),
                     armorStart + i * 27, slotY);
         }
 
-        int mainX = x + 202;
-        int offX = x + 232;
+        int mainX = 202;
+        int offX = 232;
         graphics.drawString(client.font, "MAIN",
-                mainX + (22 - client.font.width("MAIN")) / 2, y + 54, 0xFFAAA5B8, false);
+                mainX + (22 - client.font.width("MAIN")) / 2, 54, 0xFFAAA5B8, false);
         graphics.drawString(client.font, "OFF",
-                offX + (22 - client.font.width("OFF")) / 2, y + 54, 0xFFAAA5B8, false);
+                offX + (22 - client.font.width("OFF")) / 2, 54, 0xFFAAA5B8, false);
         drawHudItem(graphics, client, target.getMainHandItem(), mainX, slotY);
         drawHudItem(graphics, client, target.getOffhandItem(), offX, slotY);
+
+        graphics.pose().popMatrix();
+    }
+
+    private static float targetHudEffectiveScale(Minecraft client) {
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        float maxWidthScale = Math.max(0.5F, (screenWidth - 16.0F) / 324.0F);
+        float maxHeightScale = Math.max(0.5F, (screenHeight - 16.0F) / 96.0F);
+        return Math.min(ClientModules.getHudScale("TargetHUD"),
+                Math.min(maxWidthScale, maxHeightScale));
     }
 
     private static void drawHudItem(GuiGraphics graphics, Minecraft client, ItemStack stack,
@@ -280,6 +298,21 @@ public final class NexusHud {
                     ClientModules.getHudY("ArrayList", maxY, 8),
                     width, height, arrayEnabled));
         }
+        boolean targetHudEnabled = ClientModules.isEnabled("TargetHUD");
+        if (targetHudEnabled || includeDisabled) {
+            float scale = targetHudEffectiveScale(client);
+            int width = Math.max(1, Math.round(324.0F * scale));
+            int height = Math.max(1, Math.round(96.0F * scale));
+            int maxX = Math.max(0, screenWidth - width);
+            int maxY = Math.max(0, screenHeight - height);
+            int defaultX = Math.max(0, (screenWidth - width) / 2);
+            int defaultY = Math.max(0, Math.min(maxY, screenHeight / 2 + 30));
+            result.add(new HudElementBounds("TargetHUD",
+                    ClientModules.getHudX("TargetHUD", maxX, defaultX),
+                    ClientModules.getHudY("TargetHUD", maxY, defaultY),
+                    width, height, targetHudEnabled));
+        }
+
         return result;
     }
 
