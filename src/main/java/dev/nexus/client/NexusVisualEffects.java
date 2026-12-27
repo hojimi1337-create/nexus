@@ -30,10 +30,9 @@ public final class NexusVisualEffects {
     private static final int HARD_MAX_PARTICLES = 800;
     private static final Random RANDOM = new Random();
 
-    // Reuse the same sorted translucent render type as ChinaHat.
-    // This avoids duplicate custom pipeline registration and keeps all visual overlays
-    // in one predictable world-render batch.
-    private static final RenderType EFFECT_RENDER_TYPE = NexusWorldRender.getSharedVisualRenderType();
+    // Keep particles and animated visual effects in their own batch so they cannot
+    // interfere with the translucent China Hat render queue.
+    private static final RenderType EFFECT_RENDER_TYPE = NexusWorldRender.getVisualEffectsRenderType();
     // Target ESP uses vanilla's debug quad path instead of sharing the hat batch.
     private static final RenderType TARGET_ESP_RENDER_TYPE = RenderTypes.debugQuads();
 
