@@ -45,7 +45,7 @@ public final class NexusWorldRender {
                             .withUniform("Projection", UniformType.UNIFORM_BUFFER)
                             .withVertexShader("core/position_color")
                             .withFragmentShader("core/position_color")
-                            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
                             .withCull(false)
                             .withBlend(BlendFunction.TRANSLUCENT)
                             .withDepthWrite(false)
