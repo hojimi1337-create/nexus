@@ -24,7 +24,7 @@ public final class NexusScreen extends Screen {
             {"FullBright", "Zoom", "ChinaHat", "AspectRatio", "Crosshair",
                     "FPS", "Coordinates", "ArrayList", "BlockOverlay",
                     "TabAnimation", "ChatAnimation", "HotbarAnimation",
-                    "ItemPhysic", "WorldParticles", "NoRender", "FPSBoost", "HitBox"},
+                    "ItemPhysic", "WorldParticles", "NoRender", "FPSBoost", "HitBox", "CustomSky"},
             {},
             {}
     };
@@ -34,7 +34,7 @@ public final class NexusScreen extends Screen {
             "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
             "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
             "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP",
-            "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD", "HitBox"
+            "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD", "HitBox", "CustomSky"
     };
 
     private static final String[] THEMES = {
@@ -461,6 +461,11 @@ public final class NexusScreen extends Screen {
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         "ENTITY WIREFRAMES · 64 BLOCKS", true);
             }
+            case "CustomSky" -> {
+                g.drawString(font, "Custom sky preset", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        ClientModules.getCustomSkyStyleName() + "  ·  CLICK TO CYCLE", true);
+            }
             case "FPSBoost" -> {
                 String[] labels = {
                         "Render distance", "Simulation distance", "Entity distance", "Shadows / AO / VSync"
@@ -611,7 +616,8 @@ public final class NexusScreen extends Screen {
             case "NoRender" -> "Hide selected visual overlays and effects";
             case "FPSBoost" -> "Optimize Minecraft rendering; keep NEXUS modules active";
             case "TargetHUD" -> "Show target player's armor, health and hand items";
-            case "HitBox" -> "Draw wireframe hitboxes around nearby entities";
+            case "HitBox" -> "Draw clear 3D outlines around nearby entities";
+            case "CustomSky" -> "Animated client-side sky gradient and color presets";
             default -> "NEXUS VISUAL module";
         };
     }
@@ -684,6 +690,7 @@ public final class NexusScreen extends Screen {
                     case "Crosshair" -> ClientModules.cycleCrosshairStyle();
                     case "BlockOverlay" -> ClientModules.cycleBlockOverlayOpacity();
                     case "TargetESP" -> ClientModules.cycleTargetEspMode();
+                    case "CustomSky" -> ClientModules.cycleCustomSkyStyle();
             case "KillEffect" -> ClientModules.cycleKillEffectStyle();
                     case "ChinaHat" -> {
                         double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
