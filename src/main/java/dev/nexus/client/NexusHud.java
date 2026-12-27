@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public final class NexusHud {
@@ -58,7 +59,7 @@ public final class NexusHud {
                             box.x(), box.y(), box.enabled(), ClientModules.getHudScale(box.id()));
                 }
                 case "ArrayList" -> {
-                    List<String> entries = getArrayListEntries(box.enabled());
+                    List<String> entries = getArrayListEntries(client, box.enabled());
                     float scale = ClientModules.getHudScale(box.id());
                     int baseWidth = 0;
                     for (String value : entries) baseWidth = Math.max(baseWidth, client.font.width(value) + 18);
@@ -316,7 +317,7 @@ public final class NexusHud {
         return result;
     }
 
-    private static List<String> getArrayListEntries(boolean enabled) {
+    private static List<String> getArrayListEntries(Minecraft client, boolean enabled) {
         if (!enabled) return List.of("ArrayList");
         List<String> entries = new ArrayList<>();
         for (String module : ClientModules.getEnabledModules()) {
@@ -324,6 +325,13 @@ public final class NexusHud {
             entries.add(bind.equals("NONE") ? module : module + "  [" + bind + "]");
         }
         if (entries.isEmpty()) entries.add("NEXUS VISUAL");
+
+        // Old-school array list order: widest module names at the top.
+        entries.sort(Comparator.comparingInt((String value) -> client.font.width(value)).reversed());
+        int visibleLimit = ClientModules.getArrayListMaxEntries();
+        if (entries.size() > visibleLimit) {
+            entries = new ArrayList<>(entries.subList(0, visibleLimit));
+        }
         return entries;
     }
 
