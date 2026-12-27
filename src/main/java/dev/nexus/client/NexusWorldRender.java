@@ -1,6 +1,7 @@
 package dev.nexus.client;
 
 import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -39,6 +40,7 @@ public final class NexusWorldRender {
                             .withUniform("Projection", UniformType.UNIFORM_BUFFER)
                             .withVertexShader("core/position_color")
                             .withFragmentShader("core/position_color")
+                            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
                             .withCull(false)
                             .withBlend(BlendFunction.TRANSLUCENT)
                             .withDepthWrite(false)
@@ -52,6 +54,29 @@ public final class NexusWorldRender {
                     RenderSetup.builder(CHINA_HAT_PIPELINE).sortOnUpload().createRenderSetup()
             );
 
+    private static final RenderPipeline CUSTOM_SKY_PIPELINE =
+            RenderPipelinesInvoker.nexus$register(
+                    RenderPipeline.builder()
+                            .withLocation(Identifier.fromNamespaceAndPath(
+                                    NexusClient.MOD_ID, "pipeline/custom_sky"))
+                            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+                            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+                            .withVertexShader("core/position_color")
+                            .withFragmentShader("core/position_color")
+                            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+                            .withCull(false)
+                            .withoutBlend()
+                            .withDepthWrite(false)
+                            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
+                            .build()
+            );
+
+    private static final RenderType CUSTOM_SKY_RENDER_TYPE =
+            RenderTypeInvoker.nexus$create(
+                    "nexus_custom_sky",
+                    RenderSetup.builder(CUSTOM_SKY_PIPELINE).createRenderSetup()
+            );
+
     private NexusWorldRender() {}
 
     static RenderType getSharedVisualRenderType() {
@@ -59,12 +84,78 @@ public final class NexusWorldRender {
     }
 
     public static void register() {
+        WorldRenderEvents.BEFORE_ENTITIES.register(NexusWorldRender::renderCustomSky);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
             renderChinaHat(context);
             renderHitColor(context);
             renderHitBoxes(context);
         });
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(NexusWorldRender::renderBlockOverlay);
+    }
+
+    private static void renderCustomSky(WorldRenderContext context) {
+        if (!ClientModules.isEnabled("CustomSky")) return;
+
+        var consumers = context.consumers();
+        PoseStack matrices = context.matrices();
+        if (consumers == null || matrices == null) return;
+
+        VertexConsumer sky = consumers.getBuffer(CUSTOM_SKY_RENDER_TYPE);
+        Matrix4f matrix = matrices.last().pose();
+        final float radius = 256.0F;
+        final int bands = 12;
+        final int segments = 64;
+        final double halfPi = Math.PI * 0.5;
+
+        for (int band = 0; band < bands; band++) {
+            float lower = (float)(band / (double)bands * halfPi);
+            float upper = (float)((band + 1) / (double)bands * halfPi);
+            int lowerColor = customSkyColor(band / (float)bands);
+            int upperColor = customSkyColor((band + 1) / (float)bands);
+            float lowerHorizontal = (float)Math.cos(lower) * radius;
+            float upperHorizontal = (float)Math.cos(upper) * radius;
+            float lowerY = (float)Math.sin(lower) * radius;
+            float upperY = (float)Math.sin(upper) * radius;
+
+            for (int segment = 0; segment < segments; segment++) {
+                float angle0 = (float)(Math.PI * 2.0 * segment / segments);
+                float angle1 = (float)(Math.PI * 2.0 * (segment + 1) / segments);
+                float cos0 = (float)Math.cos(angle0), sin0 = (float)Math.sin(angle0);
+                float cos1 = (float)Math.cos(angle1), sin1 = (float)Math.sin(angle1);
+
+                addQuad(sky, matrix,
+                        cos0 * lowerHorizontal, lowerY, sin0 * lowerHorizontal, lowerColor,
+                        cos1 * lowerHorizontal, lowerY, sin1 * lowerHorizontal, lowerColor,
+                        cos1 * upperHorizontal, upperY, sin1 * upperHorizontal, upperColor,
+                        cos0 * upperHorizontal, upperY, sin0 * upperHorizontal, upperColor);
+            }
+        }
+    }
+
+    private static int customSkyColor(float height) {
+        int style = ClientModules.getCustomSkyStyle();
+        int horizon = switch (style) {
+            case 1 -> 0xFF5DD7DB;
+            case 2 -> 0xFFFFC078;
+            case 3 -> 0xFF9FFFD0;
+            default -> 0xFFFF8CA8;
+        };
+        int middle = switch (style) {
+            case 1 -> 0xFF236DA5;
+            case 2 -> 0xFFC44C80;
+            case 3 -> 0xFF378E91;
+            default -> 0xFF664CBA;
+        };
+        int zenith = switch (style) {
+            case 1 -> 0xFF071A3F;
+            case 2 -> 0xFF37245E;
+            case 3 -> 0xFF102A48;
+            default -> 0xFF11152F;
+        };
+        float value = Math.max(0.0F, Math.min(1.0F, height));
+        return value < 0.52F
+                ? blend(horizon, middle, value / 0.52F)
+                : blend(middle, zenith, (value - 0.52F) / 0.48F);
     }
 
     private static boolean renderBlockOverlay(WorldRenderContext context,
@@ -172,7 +263,7 @@ public final class NexusWorldRender {
         Camera camera = context.gameRenderer().getMainCamera();
         Vec3 cameraPosition = camera.position();
         float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        VertexConsumer lines = consumers.getBuffer(RenderTypes.lines());
+        VertexConsumer lines = consumers.getBuffer(RenderTypes.debugQuads());
 
         // Limit collection to the nearby world to avoid walking every loaded entity.
         var nearby = client.level.getEntities(
@@ -232,14 +323,19 @@ public final class NexusWorldRender {
     private static void drawHitBoxLine(VertexConsumer consumer, Matrix4f matrix,
                                        float x0, float y0, float z0,
                                        float x1, float y1, float z1, int color) {
-        consumer.addVertex(matrix, x0, y0, z0)
-                .setColor(color)
-                .setNormal(0.0F, 1.0F, 0.0F)
-                .setLineWidth(1.0F);
-        consumer.addVertex(matrix, x1, y1, z1)
-                .setColor(color)
-                .setNormal(0.0F, 1.0F, 0.0F)
-                .setLineWidth(1.0F);
+        float dx = x1 - x0;
+        float dz = z1 - z0;
+        float length = (float)Math.sqrt(dx * dx + dz * dz);
+        float halfWidth = 0.018F;
+        float px = length < 0.0001F ? halfWidth : -dz / length * halfWidth;
+        float pz = length < 0.0001F ? 0.0F : dx / length * halfWidth;
+
+        // A camera-independent quad strip is reliable across line pipeline formats.
+        addQuad(consumer, matrix,
+                x0 + px, y0, z0 + pz, color,
+                x0 - px, y0, z0 - pz, color,
+                x1 - px, y1, z1 - pz, color,
+                x1 + px, y1, z1 + pz, color);
     }
 
     private static void renderChinaHat(WorldRenderContext context) {
