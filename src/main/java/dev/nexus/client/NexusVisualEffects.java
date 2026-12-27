@@ -9,7 +9,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -33,8 +32,8 @@ public final class NexusVisualEffects {
     // Keep particles and animated visual effects in their own batch so they cannot
     // interfere with the translucent China Hat render queue.
     private static final RenderType EFFECT_RENDER_TYPE = NexusWorldRender.getVisualEffectsRenderType();
-    // Target ESP uses vanilla's debug quad path instead of sharing the hat batch.
-    private static final RenderType TARGET_ESP_RENDER_TYPE = RenderTypes.debugQuads();
+    // Dedicated overlay pipeline keeps the target outline visible through terrain.
+    private static final RenderType TARGET_ESP_RENDER_TYPE = NexusWorldRender.getTargetEspRenderType();
 
     private static final List<EffectParticle> PARTICLES = new ArrayList<>();
     private static final List<JumpRing> JUMP_RINGS = new ArrayList<>();
