@@ -300,10 +300,12 @@ public final class NexusVisualEffects {
                 Vec3 position = target.getPosition(partial);
                 Vec3 relative = position.subtract(cam);
                 AABB worldBox = target.getBoundingBox();
+                // Keep the outline just outside the rendered entity model. The slight
+                // expansion avoids z-fighting and prevents the frame from tinting skin.
                 AABB localBox = new AABB(
-                        worldBox.minX - target.getX(), worldBox.minY - target.getY(),
-                        worldBox.minZ - target.getZ(), worldBox.maxX - target.getX(),
-                        worldBox.maxY - target.getY(), worldBox.maxZ - target.getZ()
+                        worldBox.minX - target.getX() - 0.065, worldBox.minY - target.getY() - 0.04,
+                        worldBox.minZ - target.getZ() - 0.065, worldBox.maxX - target.getX() + 0.065,
+                        worldBox.maxY - target.getY() + 0.04, worldBox.maxZ - target.getZ() + 0.065
                 );
                 matrices.pushPose();
                 try {
