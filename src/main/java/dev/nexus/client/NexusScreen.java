@@ -109,12 +109,12 @@ public final class NexusScreen extends Screen {
 
         if (bindingModule != null) {
             String prompt = "PRESS A KEY  ·  ESC CANCEL  ·  BACKSPACE CLEAR";
-            int w = font.width(prompt) + 22;
+            int w = NexusUiFont.width(font, prompt) + 22;
             int x = (width - w) / 2;
             int y = Math.max(42, panelY - 38);
             g.fill(x, y, x + w, y + 25, 0xEE17181D);
             g.fill(x, y, x + 3, y + 25, ClientModules.getThemeEndColor());
-            g.drawString(font, prompt, x + 11, y + 9, 0xFFF2F0F6, false);
+            NexusUiFont.draw(g, font, prompt, x + 11, y + 9, 0xFFF2F0F6, false);
         }
         g.pose().popMatrix();
     }
@@ -123,8 +123,8 @@ public final class NexusScreen extends Screen {
         int accent = ClientModules.getThemeEndColor();
         drawRoundedRect(g, 7, 7, 145, 27, 8, 0xE915161B);
         g.fill(7, 7, 10, 34, accent);
-        g.drawString(font, "◇", 17, 15, accent, false);
-        g.drawString(font, "NEXUS VISUAL", 34, 15, 0xFFF0EDF5, false);
+        NexusUiFont.draw(g, font, "◇", 17, 15, accent, false);
+        NexusUiFont.draw(g, font, "NEXUS VISUAL", 34, 15, 0xFFF0EDF5, false);
 
         drawTopButton(g, 160, 7, 84, 27, "KEYBINDS", activeColumn == 3);
         drawTopButton(g, 251, 7, 103, 27,
@@ -132,10 +132,10 @@ public final class NexusScreen extends Screen {
                 ClientModules.isEnabled("ArrayList"));
 
         String version = "FABRIC 1.21.11";
-        g.drawString(font, version, 365, 16, 0xFFB4B2BC, false);
+        NexusUiFont.draw(g, font, version, 365, 16, 0xFFB4B2BC, false);
 
         String close = "RIGHT SHIFT  ·  CLOSE";
-        g.drawString(font, close, width - font.width(close) - 12, 16,
+        NexusUiFont.draw(g, font, close, width - NexusUiFont.width(font, close) - 12, 16,
                 0xFFA8A6B0, false);
     }
 
@@ -238,25 +238,25 @@ public final class NexusScreen extends Screen {
         if (enabled) g.fill(x, y, x + 2, y + 28, accent);
 
         String name = trimToWidth(module, w - 48);
-        g.drawString(font, name, x + 8, y + 10,
+        NexusUiFont.draw(g, font, name, x + 8, y + 10,
                 enabled ? 0xFFF5F2F9 : 0xFFB9B7C0, false);
 
         String bind = ClientModules.getBindName(module);
         if (!"NONE".equals(bind)) {
-            int bindW = Math.min(42, font.width(bind) + 10);
+            int bindW = Math.min(42, NexusUiFont.width(font, bind) + 10);
             g.fill(x + w - bindW - 19, y + 6, x + w - 18, y + 22,
                     0xFF30313A);
             drawCentered(g, trimToWidth(bind, bindW - 5),
                     x + w - bindW - 19, y + 11, bindW, 0xFFC9C6D0);
         }
 
-        g.drawString(font, "›", x + w - 12, y + 9,
+        NexusUiFont.draw(g, font, "›", x + w - 12, y + 9,
                 enabled ? accent : 0xFF777680, false);
     }
 
     private void renderBindList(GuiGraphics g, int x, int y, int w, int h) {
-        g.drawString(font, "MODULE KEYBINDS", x + 10, y + 49, 0xFFAAA7B1, false);
-        g.drawString(font, "CLICK TO CHANGE", x + 10, y + 63, 0xFF6F6D77, false);
+        NexusUiFont.draw(g, font, "MODULE KEYBINDS", x + 10, y + 49, 0xFFAAA7B1, false);
+        NexusUiFont.draw(g, font, "CLICK TO CHANGE", x + 10, y + 63, 0xFF6F6D77, false);
 
         int contentTop = y + 82;
         int contentBottom = y + h - 8;
@@ -272,10 +272,10 @@ public final class NexusScreen extends Screen {
             if (rowY + 23 < contentTop || rowY > contentBottom) continue;
             boolean waiting = module.equals(bindingModule);
             drawRoundedRect(g, x + 7, rowY, w - 14, 23, 6, waiting ? 0xFF34303E : 0xD91B1C21);
-            g.drawString(font, trimToWidth(module, w - 78), x + 12, rowY + 7,
+            NexusUiFont.draw(g, font, trimToWidth(module, w - 78), x + 12, rowY + 7,
                     ClientModules.isEnabled(module) ? 0xFFF1EDF7 : 0xFFB4B1BB, false);
             String key = waiting ? "PRESS" : ClientModules.getBindName(module);
-            int keyWidth = Math.max(32, Math.min(52, font.width(key) + 10));
+            int keyWidth = Math.max(32, Math.min(52, NexusUiFont.width(font, key) + 10));
             drawRoundedRect(g, x + w - keyWidth - 12, rowY + 3, keyWidth, 17, 5,
                     waiting ? ClientModules.getThemeEndColor() : 0xFF34353D);
             drawCentered(g, key, x + w - keyWidth - 12, rowY + 8, keyWidth, 0xFFF1EEF6);
@@ -289,7 +289,7 @@ public final class NexusScreen extends Screen {
             drawRoundedRect(g,x+w-5,thumbY,2,thumbHeight,1,ClientModules.getThemeEndColor());
         }
         if (bindingModule != null) {
-            g.drawString(font, "Waiting: " + bindingModule, x + 10, y + h - 22,
+            NexusUiFont.draw(g, font, "Waiting: " + bindingModule, x + 10, y + h - 22,
                     ClientModules.getThemeStartColor(), false);
         }
     }
@@ -307,9 +307,9 @@ public final class NexusScreen extends Screen {
             boolean active=i==selected;
             drawRoundedRect(g,x+7,rowY,w-14,42,7,active?0xFF292830:0xD91B1C21);
             if(active) g.fill(x+7,rowY,x+9,rowY+42,ClientModules.getThemeEndColor());
-            g.drawString(font,THEMES[i],x+13,rowY+7,active?0xFFF2EFF7:0xFFB7B4BE,false);
+            NexusUiFont.draw(g, font,THEMES[i],x+13,rowY+7,active?0xFFF2EFF7:0xFFB7B4BE,false);
             drawGradient(g,x+13,rowY+24,w-26,10,themeStart(i),themeEnd(i));
-            if(active) g.drawString(font,"✓",x+w-19,rowY+7,0xFFF6F2FA,false);
+            if(active) NexusUiFont.draw(g, font,"✓",x+w-19,rowY+7,0xFFF6F2FA,false);
         }
         g.disableScissor();
     }
@@ -352,9 +352,9 @@ public final class NexusScreen extends Screen {
 
         drawPill(g, left, y + 47, w - 16, 23, "‹  BACK TO " + COLUMNS[index].toUpperCase(),
                 false);
-        g.drawString(font, selectedModule, left + 2, y + 83,
+        NexusUiFont.draw(g, font, selectedModule, left + 2, y + 83,
                 0xFFF2EEF7, false);
-        g.drawString(font, moduleSubtitle(selectedModule), left + 2, y + 98,
+        NexusUiFont.draw(g, font, moduleSubtitle(selectedModule), left + 2, y + 98,
                 0xFF85828D, false);
 
         drawSettingsRow(g, left, y + 119, right, "Enable",
@@ -368,101 +368,101 @@ public final class NexusScreen extends Screen {
 
         drawRoundedRect(g, left, y + 211, right - left, 116, 9, 0xD91B1C21);
         renderOption(g, left, y + 211, right, selectedModule);
-        g.drawString(font, "AUTO-SAVED", left + 3, y + 341, 0xFF77747F, false);
+        NexusUiFont.draw(g, font, "AUTO-SAVED", left + 3, y + 341, 0xFF77747F, false);
     }
 
     private void renderOption(GuiGraphics g, int x, int y, int right, String module) {
         switch (module) {
             case "FullBright" -> {
-                g.drawString(font, "Brightness", x + 8, y + 12, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Brightness", x + 8, y + 12, 0xFFE7E3EB, false);
                 drawCentered(g, Integer.toString(ClientModules.getBrightness()),
                         right - 35, y + 12, 28, ClientModules.getThemeStartColor());
                 drawSlider(g, x + 10, y + 61, right - 10, y + 66,
                         ClientModules.getBrightness() / 16.0);
-                g.drawString(font, "1", x + 9, y + 76, 0xFF77747F, false);
+                NexusUiFont.draw(g, font, "1", x + 9, y + 76, 0xFF77747F, false);
                 drawRightText(g, "16", right - 12, y + 76, 0xFF77747F);
             }
             case "Zoom" -> {
-                g.drawString(font, "Zoom FOV", x + 8, y + 12, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Zoom FOV", x + 8, y + 12, 0xFFE7E3EB, false);
                 drawRightText(g, Integer.toString(ClientModules.getZoomFov()),
                         right - 9, y + 12, ClientModules.getThemeStartColor());
                 drawSlider(g, x + 10, y + 61, right - 10, y + 66,
                         (ClientModules.getZoomFov() - 10) / 60.0);
-                g.drawString(font, "10", x + 9, y + 76, 0xFF77747F, false);
+                NexusUiFont.draw(g, font, "10", x + 9, y + 76, 0xFF77747F, false);
                 drawRightText(g, "70", right - 12, y + 76, 0xFF77747F);
             }
             case "AutoSprint" -> {
-                g.drawString(font, "Sprint Mode", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Sprint Mode", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.isOmniSprint() ? "OMNI" : "FORWARD",
                         ClientModules.isOmniSprint());
             }
             case "FPS", "Coordinates" -> {
-                g.drawString(font, "HUD Alignment", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "HUD Alignment", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.isHudRight(module) ? "RIGHT" : "LEFT",
                         ClientModules.isHudRight(module));
             }
             case "ArrayList" -> {
-                g.drawString(font, "Max visible modules", x + 8, y + 12, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Max visible modules", x + 8, y + 12, 0xFFE7E3EB, false);
                 drawRightText(g, Integer.toString(ClientModules.getArrayListMaxEntries()),
                         right - 8, y + 12, ClientModules.getThemeStartColor());
                 drawSlider(g, x + 10, y + 61, right - 10, y + 66,
                         (ClientModules.getArrayListMaxEntries() - 1) / 17.0);
-                g.drawString(font, "1", x + 9, y + 76, 0xFF77747F, false);
+                NexusUiFont.draw(g, font, "1", x + 9, y + 76, 0xFF77747F, false);
                 drawRightText(g, "18", right - 12, y + 76, 0xFF77747F);
-                g.drawString(font, "LONGEST NAMES FIRST", x + 8, y + 96, 0xFF77747F, false);
+                NexusUiFont.draw(g, font, "LONGEST NAMES FIRST", x + 8, y + 96, 0xFF77747F, false);
             }
             case "ChinaHat" -> {
-                g.drawString(font, "Hat size", x + 8, y + 12, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Hat size", x + 8, y + 12, 0xFFE7E3EB, false);
                 drawRightText(g, ClientModules.getChinaHatSize() + "%", right - 8, y + 12, ClientModules.getThemeStartColor());
                 drawSlider(g, x + 10, y + 61, right - 10, y + 66,
                         (ClientModules.getChinaHatSize() - 60) / 100.0);
-                g.drawString(font, "60%", x + 9, y + 76, 0xFF77747F, false);
+                NexusUiFont.draw(g, font, "60%", x + 9, y + 76, 0xFF77747F, false);
                 drawRightText(g, "160%", right - 12, y + 76, 0xFF77747F);
             }
             case "AspectRatio" -> {
-                g.drawString(font, "Screen aspect ratio", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Screen aspect ratio", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getAspectRatioName() + "  ·  CLICK TO CYCLE", true);
             }
             case "Crosshair" -> {
-                g.drawString(font, "Crosshair style", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Crosshair style", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getCrosshairStyleName() + "  ·  CLICK TO CYCLE", true);
             }
             case "FreeLook" -> {
-                g.drawString(font, "Look around without turning your player", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Look around without turning your player", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "CAMERA ONLY", true);
             }
             case "BlockOverlay" -> {
-                g.drawString(font, "Target block fill opacity", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Target block fill opacity", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getBlockOverlayOpacity() + "  ·  CLICK TO CYCLE", true);
             }
             case "HitColor" -> {
-                g.drawString(font, "Target flash on successful attack", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Target flash on successful attack", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "THEME COLOR", true);
                 drawGradient(g, x + 8, y + 83, right - x - 16, 10,
                         ClientModules.getThemeStartColor(), ClientModules.getThemeEndColor());
             }
             case "KillEffect" -> {
-                g.drawString(font, "Effect Style", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Effect Style", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getKillEffectStyleName() + "  ·  CLICK TO CYCLE", true);
             }
             case "TargetHUD" -> {
-                g.drawString(font, "Target under crosshair", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Target under crosshair", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         "PLAYERS + MOBS · ARMOR · HP · HANDS", true);
             }
             case "HitBox" -> {
-                g.drawString(font, "Entity bounding boxes", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Entity bounding boxes", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         "ENTITY WIREFRAMES · 64 BLOCKS", true);
             }
             case "CustomSky" -> {
-                g.drawString(font, "Custom sky preset", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Custom sky preset", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getCustomSkyStyleName() + "  ·  CLICK TO CYCLE", true);
             }
@@ -473,7 +473,7 @@ public final class NexusScreen extends Screen {
                 String[] values = {"UP TO 8", "5 CHUNKS", "50%", "OPTIMIZED"};
                 for (int i = 0; i < labels.length; i++) {
                     int rowY = y + 7 + i * 27;
-                    g.drawString(font, labels[i], x + 8, rowY + 8, 0xFFE7E3EB, false);
+                    NexusUiFont.draw(g, font, labels[i], x + 8, rowY + 8, 0xFFE7E3EB, false);
                     drawPill(g, right - 78, rowY, 70, 24, values[i], true);
                 }
             }
@@ -481,55 +481,55 @@ public final class NexusScreen extends Screen {
                 String[] labels = {"Fire overlay", "Weather", "Particles"};
                 for (int i = 0; i < labels.length; i++) {
                     int rowY = y + 10 + i * 34;
-                    g.drawString(font, labels[i], x + 8, rowY + 7, 0xFFE7E3EB, false);
+                    NexusUiFont.draw(g, font, labels[i], x + 8, rowY + 7, 0xFFE7E3EB, false);
                     drawPill(g, right - 58, rowY, 50, 25,
                             ClientModules.isNoRenderOptionEnabled(i) ? "ON" : "OFF",
                             ClientModules.isNoRenderOptionEnabled(i));
                 }
             }
             case "TargetESP" -> {
-                g.drawString(font, "Target effect style", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Target effect style", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25,
                         ClientModules.getTargetEspModeName() + "  ·  CLICK TO CYCLE", true);
             }
             case "HitBubble" -> {
-                g.drawString(font, "Animated bubbles at hit position", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Animated bubbles at hit position", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "ON HIT", true);
             }
             case "HitParticles" -> {
-                g.drawString(font, "Particles on successful hits", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Particles on successful hits", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "THEME COLORS", true);
             }
             case "JumpCircles" -> {
-                g.drawString(font, "Expanding ring when you jump", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Expanding ring when you jump", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "TAKEOFF EFFECT", true);
             }
             case "WorldParticles" -> {
-                g.drawString(font, "Particle limit", x + 8, y + 12, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Particle limit", x + 8, y + 12, 0xFFE7E3EB, false);
                 drawRightText(g, Integer.toString(ClientModules.getParticleLimit()),
                         right - 8, y + 12, ClientModules.getThemeStartColor());
                 drawSlider(g, x + 10, y + 61, right - 10, y + 66,
                         (ClientModules.getParticleLimit() - 80) / 720.0);
-                g.drawString(font, "80", x + 9, y + 76, 0xFF77747F, false);
+                NexusUiFont.draw(g, font, "80", x + 9, y + 76, 0xFF77747F, false);
                 drawRightText(g, "800", right - 12, y + 76, 0xFF77747F);
             }
             case "ItemPhysic" -> {
-                g.drawString(font, "Dropped item visual rotation", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Dropped item visual rotation", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "CLIENT VISUAL", true);
             }
             case "TabAnimation", "ChatAnimation", "HotbarAnimation" -> {
-                g.drawString(font, "Smooth slide transition", x + 8, y + 13, 0xFFE7E3EB, false);
+                NexusUiFont.draw(g, font, "Smooth slide transition", x + 8, y + 13, 0xFFE7E3EB, false);
                 drawPill(g, x + 8, y + 47, right - x - 16, 25, "SOFT SLIDE", true);
             }
-            default -> g.drawString(font, "No extra settings", x + 8, y + 13, 0xFF88858F, false);
+            default -> NexusUiFont.draw(g, font, "No extra settings", x + 8, y + 13, 0xFF88858F, false);
         }
     }
 
     private void drawSettingsRow(GuiGraphics g, int x, int y, int right,
                                  String label, String value, boolean active) {
         drawRoundedRect(g, x, y, right - x, 35, 7, 0xD91B1C21);
-        g.drawString(font, label, x + 9, y + 13, 0xFFE6E2EA, false);
-        int pillW = Math.max(42, Math.min(62, font.width(value) + 14));
+        NexusUiFont.draw(g, font, label, x + 9, y + 13, 0xFFE6E2EA, false);
+        int pillW = Math.max(42, Math.min(62, NexusUiFont.width(font, value) + 14));
         drawPill(g, right - pillW - 7, y + 7, pillW, 21, value, active);
     }
 
@@ -571,19 +571,19 @@ public final class NexusScreen extends Screen {
     }
 
     private void drawCentered(GuiGraphics g, String text, int x, int y, int w, int color) {
-        int textWidth = font.width(text);
-        g.drawString(font, text, x + Math.max(2, (w - textWidth) / 2), y, color, false);
+        int textWidth = NexusUiFont.width(font, text);
+        NexusUiFont.draw(g, font, text, x + Math.max(2, (w - textWidth) / 2), y, color, false);
     }
 
     private void drawRightText(GuiGraphics g, String text, int right, int y, int color) {
-        g.drawString(font, text, right - font.width(text), y, color, false);
+        NexusUiFont.draw(g, font, text, right - NexusUiFont.width(font, text), y, color, false);
     }
 
     private String trimToWidth(String text, int maxWidth) {
-        if (font.width(text) <= maxWidth) return text;
+        if (NexusUiFont.width(font, text) <= maxWidth) return text;
         String suffix = "...";
         String result = text;
-        while (!result.isEmpty() && font.width(result + suffix) > maxWidth) {
+        while (!result.isEmpty() && NexusUiFont.width(font, result + suffix) > maxWidth) {
             result = result.substring(0, result.length() - 1);
         }
         return result.isEmpty() ? suffix : result + suffix;
