@@ -19,6 +19,31 @@ processResources {
     filesMatching("fabric.mod.json") { expand "version": project.version }
 }
 
+def ibmPlexSansBase64 = layout.projectDirectory.file("src/font/IBMPlexSans-Regular.ttf.b64")
+def ibmPlexSansResources = layout.buildDirectory.dir("generated/ibmPlexSansResources")
+
+tasks.register("decodeIbmPlexSansFont") {
+    inputs.file(ibmPlexSansBase64)
+    outputs.file(ibmPlexSansResources.map {
+        it.file("assets/nexusclient/font/ibm_plex_sans.ttf")
+    })
+
+    doLast {
+        String encodedFont = ibmPlexSansBase64.asFile.getText("US-ASCII")
+        byte[] fontBytes = java.util.Base64.getMimeDecoder().decode(encodedFont)
+        File outputFont = ibmPlexSansResources.get()
+                .file("assets/nexusclient/font/ibm_plex_sans.ttf").asFile
+        outputFont.parentFile.mkdirs()
+        outputFont.bytes = fontBytes
+    }
+}
+
+sourceSets.main.resources.srcDir(ibmPlexSansResources)
+
+tasks.named("processResources").configure {
+    dependsOn(tasks.named("decodeIbmPlexSansFont"))
+}
+
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
     withSourcesJar()
