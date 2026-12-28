@@ -1,8 +1,10 @@
-Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
+Copyright 2026 The Bone Pixel Project Authors (Bone Pixel, a Modified Version of Silkscreen Bold: its Cyrillic letters, its infinity sign, multiplication sign, middle dot and percent sign, and its bitmap build)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+https://scripts.sil.org/OFL
+
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
