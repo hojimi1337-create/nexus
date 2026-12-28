@@ -140,14 +140,14 @@ public final class HudLayoutEditor {
             graphics.fill(x-2,y,x,y+h,color);
             graphics.fill(x+w,y,x+w+2,y+h,color);
             String tag = box.enabled() ? box.id() : box.id()+" · PREVIEW";
-            graphics.fill(x-2,y-14,x-2+client.font.width(tag)+10,y-2,0xE5101119);
-            graphics.drawString(client.font,tag,x+3,y-12,0xFFF0EDF7,false);
+            graphics.fill(x-2,y-14,x-2+NexusUiFont.width(client.font, tag)+10,y-2,0xE5101119);
+            NexusUiFont.draw(graphics, client.font,tag,x+3,y-12,0xFFF0EDF7,false);
         }
         renderHandPreviews(graphics, client);
         String hint="HUD EDITOR  ·  DRAG HUD / ARMS  ·  WHEEL OVER HUD = SIZE  ·  WHEEL OVER ARMS = DEPTH";
-        int tw=client.font.width(hint), sw=client.getWindow().getGuiScaledWidth();
+        int tw=NexusUiFont.width(client.font, hint), sw=client.getWindow().getGuiScaledWidth();
         graphics.fill((sw-tw)/2-8,8,(sw+tw)/2+8,25,0xD9101119);
-        graphics.drawString(client.font,hint,(sw-tw)/2,13,0xFFEAE7F2,false);
+        NexusUiFont.draw(graphics, client.font,hint,(sw-tw)/2,13,0xFFEAE7F2,false);
     }
 
     private static List<HandHandle> getHandHandles(Minecraft client) {
