@@ -1,0 +1,15 @@
+FONTLOG for Bone Pixel
+----------------------
+
+Basic Font Information
+Bone Pixel is a bold pixel face for game HUDs with Latin and Cyrillic, made for a first-person
+game and released on its own. It is a Modified Version of Silkscreen Bold.
+
+ChangeLog
+2026-12-05 v1.000: first public release. Silkscreen Bold's glyphs on their own 8 px grid, plus
+Cyrillic capitals (lowercase drawn as capitals), an infinity sign, a multiplication sign, a middle
+dot and a drawn percent sign. TrueType built from the glyph sheet, one square per pixel.
+
+Acknowledgements
+Silkscreen: Jason Kottke (https://github.com/googlefonts/silkscreen), SIL OFL 1.1.
+Bone Pixel additions: The Bone Pixel Project Authors.
