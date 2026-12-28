@@ -44,13 +44,14 @@ tasks.named("processResources").configure {
     dependsOn(tasks.named("decodeIbmPlexSansFont"))
 }
 
-tasks.named("sourcesJar").configure {
-    dependsOn(tasks.named("decodeIbmPlexSansFont"))
-}
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
     withSourcesJar()
+}
+
+tasks.named("sourcesJar").configure {
+    dependsOn(tasks.named("decodeIbmPlexSansFont"))
 }
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
