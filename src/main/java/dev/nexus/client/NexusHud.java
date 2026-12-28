@@ -62,13 +62,13 @@ public final class NexusHud {
                     List<String> entries = getArrayListEntries(client, box.enabled());
                     float scale = ClientModules.getHudScale(box.id());
                     int baseWidth = 0;
-                    for (String value : entries) baseWidth = Math.max(baseWidth, client.font.width(value) + 18);
+                    for (String value : entries) baseWidth = Math.max(baseWidth, NexusUiFont.width(client.font, value) + 18);
                     graphics.pose().pushMatrix();
                     graphics.pose().translate(box.x(), box.y());
                     graphics.pose().scale(scale, scale);
                     int rowY = 0;
                     for (String value : entries) {
-                        int rowWidth = client.font.width(value) + 18;
+                        int rowWidth = NexusUiFont.width(client.font, value) + 18;
                         int rowX = baseWidth - rowWidth;
                         drawPanel(graphics, client, "", value, rowX, rowY, box.enabled());
                         rowY += 20;
@@ -116,18 +116,18 @@ public final class NexusHud {
 
         String displayName = preview ? "Target preview" : target.getName().getString();
         String name = trimHudText(client, displayName, panelWidth - 24);
-        graphics.drawString(client.font, name, 12, 8, 0xFFF6F3FC, false);
+        NexusUiFont.draw(graphics, client.font, name, 12, 8, 0xFFF6F3FC, false);
 
         boolean playerTarget = target instanceof net.minecraft.world.entity.player.Player;
         String targetType = preview ? "PREVIEW" : playerTarget ? "PLAYER" : "MOB";
-        int typeWidth = client.font.width(targetType) + 12;
+        int typeWidth = NexusUiFont.width(client.font, targetType) + 12;
         drawRoundedFill(graphics, 12, 23, typeWidth, 13, 6, 0xFF272431);
-        graphics.drawString(client.font, targetType, 18, 26,
+        NexusUiFont.draw(graphics, client.font, targetType, 18, 26,
                 playerTarget ? 0xFFBFA6FF : 0xFF8FDCC2, false);
 
         String hpText = formatHealth(health) + " / " + formatHealth(maxHealth) + " HP";
-        int hpWidth = client.font.width(hpText);
-        graphics.drawString(client.font, hpText, panelWidth - 12 - hpWidth,
+        int hpWidth = NexusUiFont.width(client.font, hpText);
+        NexusUiFont.draw(graphics, client.font, hpText, panelWidth - 12 - hpWidth,
                 25, 0xFFE6E2EF, false);
 
         int barX = 12;
@@ -148,8 +148,8 @@ public final class NexusHud {
         int slotY = 58;
         int armorGroupWidth = 4 * 20 + 3 * 4;
         String armorLabel = "ARMOR";
-        graphics.drawString(client.font, armorLabel,
-                armorStart + (armorGroupWidth - client.font.width(armorLabel)) / 2,
+        NexusUiFont.draw(graphics, client.font, armorLabel,
+                armorStart + (armorGroupWidth - NexusUiFont.width(client.font, armorLabel)) / 2,
                 47, 0xFFAAA5B8, false);
 
         for (int i = 0; i < armorSlots.length; i++) {
@@ -159,10 +159,10 @@ public final class NexusHud {
 
         int mainX = 164;
         int offX = 188;
-        graphics.drawString(client.font, "MAIN",
-                mainX + (20 - client.font.width("MAIN")) / 2, 47, 0xFFAAA5B8, false);
-        graphics.drawString(client.font, "OFF",
-                offX + (20 - client.font.width("OFF")) / 2, 47, 0xFFAAA5B8, false);
+        NexusUiFont.draw(graphics, client.font, "MAIN",
+                mainX + (20 - NexusUiFont.width(client.font, "MAIN")) / 2, 47, 0xFFAAA5B8, false);
+        NexusUiFont.draw(graphics, client.font, "OFF",
+                offX + (20 - NexusUiFont.width(client.font, "OFF")) / 2, 47, 0xFFAAA5B8, false);
         drawHudItem(graphics, client, target.getMainHandItem(), mainX, slotY);
         drawHudItem(graphics, client, target.getOffhandItem(), offX, slotY);
 
@@ -183,7 +183,7 @@ public final class NexusHud {
         drawRoundedFill(graphics, x, y, 20, 20, 5, 0xFF3A3B4A);
         drawRoundedFill(graphics, x + 1, y + 1, 18, 18, 4, 0xD9161924);
         if (stack.isEmpty()) {
-            graphics.drawString(client.font, "–", x + 8, y + 7, 0xFF777483, false);
+            NexusUiFont.draw(graphics, client.font, "–", x + 8, y + 7, 0xFF777483, false);
             return;
         }
         graphics.renderItem(stack, x + 2, y + 2);
@@ -235,7 +235,7 @@ public final class NexusHud {
 
     private static String trimHudText(Minecraft client, String value, int maxWidth) {
         String result = value == null ? "" : value;
-        while (!result.isEmpty() && client.font.width(result) > maxWidth) {
+        while (!result.isEmpty() && NexusUiFont.width(client.font, result) > maxWidth) {
             result = result.substring(0, result.length() - 1);
         }
         return result;
@@ -256,7 +256,7 @@ public final class NexusHud {
         if (fpsEnabled || includeDisabled) {
             String value = fpsEnabled ? Integer.toString(client.getFps()) : "120";
             float scale = ClientModules.getHudScale("FPS");
-            int width = Math.max(1, Math.round((client.font.width("FPS  " + value) + 18) * scale));
+            int width = Math.max(1, Math.round((NexusUiFont.width(client.font, "FPS  " + value) + 18) * scale));
             int height = Math.max(1, Math.round(18 * scale));
             int maxX = Math.max(0, screenWidth - width);
             int maxY = Math.max(0, screenHeight - height);
@@ -270,7 +270,7 @@ public final class NexusHud {
         if (coordinatesEnabled || includeDisabled) {
             String value = coordinatesEnabled ? "000  000  000" : "X  Y  Z";
             float scale = ClientModules.getHudScale("Coordinates");
-            int width = Math.max(1, Math.round((client.font.width("XYZ  " + value) + 18) * scale));
+            int width = Math.max(1, Math.round((NexusUiFont.width(client.font, "XYZ  " + value) + 18) * scale));
             int height = Math.max(1, Math.round(18 * scale));
             int maxX = Math.max(0, screenWidth - width);
             int maxY = Math.max(0, screenHeight - height);
@@ -286,7 +286,7 @@ public final class NexusHud {
         if (arrayEnabled || includeDisabled) {
             List<String> entries = getArrayListEntries(client, arrayEnabled);
             int maxWidth = 0;
-            for (String entry : entries) maxWidth = Math.max(maxWidth, client.font.width(entry) + 18);
+            for (String entry : entries) maxWidth = Math.max(maxWidth, NexusUiFont.width(client.font, entry) + 18);
             float scale = ClientModules.getHudScale("ArrayList");
             int baseHeight = Math.max(18, entries.size() * 20);
             int width = Math.max(1, Math.round(maxWidth * scale));
@@ -327,7 +327,7 @@ public final class NexusHud {
         if (entries.isEmpty()) entries.add("NEXUS VISUAL");
 
         // Old-school array list order: widest module names at the top.
-        entries.sort(Comparator.comparingInt((String value) -> client.font.width(value)).reversed());
+        entries.sort(Comparator.comparingInt((String value) -> NexusUiFont.width(client.font, value)).reversed());
         int visibleLimit = ClientModules.getArrayListMaxEntries();
         if (entries.size() > visibleLimit) {
             entries = new ArrayList<>(entries.subList(0, visibleLimit));
@@ -341,7 +341,7 @@ public final class NexusHud {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(scale, scale);
-        int rawWidth = client.font.width(label.isEmpty() ? value : label + "  " + value) + 18;
+        int rawWidth = NexusUiFont.width(client.font, label.isEmpty() ? value : label + "  " + value) + 18;
         boolean rightSide = x + rawWidth * scale / 2.0F > client.getWindow().getGuiScaledWidth() / 2.0F;
         drawPanel(graphics, client, label, value, 0, 0, enabled, rightSide);
         graphics.pose().popMatrix();
@@ -350,7 +350,7 @@ public final class NexusHud {
     private static void drawPanel(GuiGraphics graphics, Minecraft client,
                                   String label, String value, int x, int y, boolean enabled) {
         String text = label.isEmpty() ? value : label + "  " + value;
-        int width = client.font.width(text) + 18;
+        int width = NexusUiFont.width(client.font, text) + 18;
         boolean rightSide = x + width / 2 > client.getWindow().getGuiScaledWidth() / 2;
         drawPanel(graphics, client, label, value, x, y, enabled, rightSide);
     }
@@ -359,7 +359,7 @@ public final class NexusHud {
                                   String label, String value, int x, int y,
                                   boolean enabled, boolean rightSide) {
         String text = label.isEmpty() ? value : label + "  " + value;
-        int width = client.font.width(text) + 18;
+        int width = NexusUiFont.width(client.font, text) + 18;
         int height = 18;
         drawRoundedFill(graphics, x, y, width, height, 6,
                 enabled ? 0xD910121B : 0x8A10121B);
@@ -368,12 +368,12 @@ public final class NexusHud {
         else drawRoundedFill(graphics, x + 2, y + 4, 2, height - 8, 1, accent);
 
         if (label.isEmpty()) {
-            graphics.drawString(client.font, value, x + 8, y + 5,
+            NexusUiFont.draw(graphics, client.font, value, x + 8, y + 5,
                     enabled ? 0xFFE9E6F0 : 0xFF97939F, false);
         } else {
-            graphics.drawString(client.font, label, x + 8, y + 5,
+            NexusUiFont.draw(graphics, client.font, label, x + 8, y + 5,
                     ClientModules.getThemeStartColor(), false);
-            graphics.drawString(client.font, value, x + 8 + client.font.width(label + "  "),
+            NexusUiFont.draw(graphics, client.font, value, x + 8 + NexusUiFont.width(client.font, label + "  "),
                     y + 5, enabled ? 0xFFE9E6F0 : 0xFF97939F, false);
         }
     }
