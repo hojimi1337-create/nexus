@@ -19,31 +19,30 @@ processResources {
     filesMatching("fabric.mod.json") { expand "version": project.version }
 }
 
-def ibmPlexSansBase64 = layout.projectDirectory.file("src/font/IBMPlexSans-Regular.ttf.b64")
-def ibmPlexSansResources = layout.buildDirectory.dir("generated/ibmPlexSansResources")
+def bonePixelBase64 = layout.projectDirectory.file("src/font/BonePixel-Regular.ttf.b64")
+def bonePixelResources = layout.buildDirectory.dir("generated/bonePixelResources")
 
-tasks.register("decodeIbmPlexSansFont") {
-    inputs.file(ibmPlexSansBase64)
-    outputs.file(ibmPlexSansResources.map {
-        it.file("assets/nexusclient/font/ibm_plex_sans.ttf")
+tasks.register("decodeBonePixelFont") {
+    inputs.file(bonePixelBase64)
+    outputs.file(bonePixelResources.map {
+        it.file("assets/nexusclient/font/bone_pixel.ttf")
     })
 
     doLast {
-        String encodedFont = ibmPlexSansBase64.asFile.getText("US-ASCII")
+        String encodedFont = bonePixelBase64.asFile.getText("US-ASCII")
         byte[] fontBytes = java.util.Base64.getMimeDecoder().decode(encodedFont)
-        File outputFont = ibmPlexSansResources.get()
-                .file("assets/nexusclient/font/ibm_plex_sans.ttf").asFile
+        File outputFont = bonePixelResources.get()
+                .file("assets/nexusclient/font/bone_pixel.ttf").asFile
         outputFont.parentFile.mkdirs()
         outputFont.bytes = fontBytes
     }
 }
 
-sourceSets.main.resources.srcDir(ibmPlexSansResources)
+sourceSets.main.resources.srcDir(bonePixelResources)
 
 tasks.named("processResources").configure {
-    dependsOn(tasks.named("decodeIbmPlexSansFont"))
+    dependsOn(tasks.named("decodeBonePixelFont"))
 }
-
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
@@ -51,8 +50,9 @@ java {
 }
 
 tasks.named("sourcesJar").configure {
-    dependsOn(tasks.named("decodeIbmPlexSansFont"))
+    dependsOn(tasks.named("decodeBonePixelFont"))
 }
+
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
