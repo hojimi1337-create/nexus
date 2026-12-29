@@ -8,6 +8,8 @@
     "AspectRatioMixin",
     "CameraMixin",
     "MouseHandlerMixin",
+    "ClientInputAccessor",
+    "LocalPlayerMixin",
     "MouseHandlerAccessor",
     "RenderTypeInvoker",
     "RenderPipelinesInvoker",
