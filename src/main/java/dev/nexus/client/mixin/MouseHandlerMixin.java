@@ -13,13 +13,15 @@ public abstract class MouseHandlerMixin {
     @Inject(method = "turnPlayer(D)V", at = @At("HEAD"), cancellable = true)
     private void nexus$redirectMouseToFreeLook(double movementTime, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (!ClientModules.isEnabled("FreeLook") || client.player == null) return;
+        boolean freeCam = ClientModules.isEnabled("FreeCam");
+        if ((!freeCam && !ClientModules.isEnabled("FreeLook")) || client.player == null) return;
         MouseHandlerAccessor accessor = (MouseHandlerAccessor)(Object)this;
         double deltaX = accessor.nexus$getAccumulatedDX();
         double deltaY = accessor.nexus$getAccumulatedDY();
         accessor.nexus$setAccumulatedDX(0.0);
         accessor.nexus$setAccumulatedDY(0.0);
-        ClientModules.updateFreeLook(deltaX, deltaY, client);
+        if (freeCam) ClientModules.updateFreeCam(deltaX, deltaY, client);
+        else ClientModules.updateFreeLook(deltaX, deltaY, client);
         ci.cancel();
     }
 }
