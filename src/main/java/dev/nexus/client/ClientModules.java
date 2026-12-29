@@ -23,8 +23,8 @@ import java.util.Set;
 
 public final class ClientModules {
     private static boolean fullBright, zoom, autoSprint, fpsHud, coordinatesHud;
-    private static boolean arrayListHud = true, chinaHat, aspectRatio, crosshair, freeLook;
-    private static boolean blockOverlay, hitColor;
+    private static boolean arrayListHud = true, chinaHat, aspectRatio, crosshair, freeLook, freeCam;
+    private static boolean blockOverlay, blockEsp, hitColor;
     private static boolean tabAnimation = true, chatAnimation = true, hotbarAnimation = true;
     private static boolean hitBubble, itemPhysic, jumpCircles, hitParticles, targetEsp, worldParticles, killEffect;
     private static boolean noRender, noRenderFire = true, noRenderWeather = true, noRenderParticles = true;
@@ -34,7 +34,7 @@ public final class ClientModules {
     private static int brightness = 16, zoomFov = 30;
     private static boolean omniSprint, fpsHudRight, coordinatesHudRight;
     private static int themeIndex, aspectRatioIndex, crosshairStyle;
-    private static int blockOverlayOpacity = 72;
+    private static int blockOverlayOpacity = 72, blockEspRadius = 16;
     private static int chinaHatSize = 100;
     private static int particleLimit = 300;
     private static int arrayListMaxEntries = 18;
@@ -48,6 +48,10 @@ public final class ClientModules {
     private static float freeLookYaw, freeLookPitch;
     private static CameraType savedFreeLookCameraType = CameraType.FIRST_PERSON;
     private static boolean freeLookPerspectiveSaved;
+    private static float freeCamYaw, freeCamPitch;
+    private static double freeCamX, freeCamY, freeCamZ;
+    private static CameraType savedFreeCamCameraType = CameraType.FIRST_PERSON;
+    private static boolean freeCamPerspectiveSaved;
     private static final double[] ASPECT_RATIOS = {16.0 / 9.0, 4.0 / 3.0, 5.0 / 4.0, 21.0 / 9.0};
     private static final String[] ASPECT_RATIO_NAMES = {"16:9", "4:3", "5:4", "21:9"};
     private static final String[] CROSSHAIR_STYLE_NAMES = {"PLUS", "DOT", "CIRCLE"};
@@ -63,8 +67,8 @@ public final class ClientModules {
     private static boolean zoomApplied;
     private static final String[] MODULE_NAMES = {
             "FullBright", "Zoom", "AutoSprint", "FPS", "Coordinates", "ArrayList",
-            "ChinaHat", "AspectRatio", "Crosshair", "FreeLook",
-            "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
+            "ChinaHat", "AspectRatio", "Crosshair", "FreeLook", "FreeCam",
+            "BlockOverlay", "BlockESP", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
             "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD", "HitBox", "CustomSky"
     };
     private static final Map<String, Integer> BINDS = new HashMap<>();
@@ -96,6 +100,8 @@ public final class ClientModules {
         aspectRatio = Boolean.parseBoolean(p.getProperty("aspectRatio", "false"));
         crosshair = Boolean.parseBoolean(p.getProperty("crosshair", "false"));
         blockOverlay = Boolean.parseBoolean(p.getProperty("blockOverlay", "false"));
+        blockEsp = Boolean.parseBoolean(p.getProperty("blockEsp", "false"));
+        blockEspRadius = clamp(parseInt(p.getProperty("blockEspRadius"), 16), 8, 32);
         hitColor = Boolean.parseBoolean(p.getProperty("hitColor", "false"));
         tabAnimation = Boolean.parseBoolean(p.getProperty("tabAnimation", "true"));
         chatAnimation = Boolean.parseBoolean(p.getProperty("chatAnimation", "true"));
@@ -154,6 +160,8 @@ public final class ClientModules {
         rightHandOffsetZ = clamp(parseFloat(p.getProperty("hand.right.z"), legacyHandZ), -3.0F, 0.8F);
         freeLook = false;
         freeLookPerspectiveSaved = false;
+        freeCam = false;
+        freeCamPerspectiveSaved = false;
         for (String name : MODULE_NAMES) BINDS.put(name, Math.max(0, parseInt(p.getProperty("bind." + name), 0)));
         if (zoom) savedFov = client.options.fov().get();
     }
@@ -185,6 +193,8 @@ public final class ClientModules {
         p.setProperty("aspectRatio", Boolean.toString(aspectRatio));
         p.setProperty("crosshair", Boolean.toString(crosshair));
         p.setProperty("blockOverlay", Boolean.toString(blockOverlay));
+        p.setProperty("blockEsp", Boolean.toString(blockEsp));
+        p.setProperty("blockEspRadius", Integer.toString(blockEspRadius));
         p.setProperty("hitColor", Boolean.toString(hitColor));
         p.setProperty("tabAnimation", Boolean.toString(tabAnimation));
         p.setProperty("chatAnimation", Boolean.toString(chatAnimation));
@@ -320,7 +330,9 @@ public final class ClientModules {
             case "AspectRatio" -> aspectRatio;
             case "Crosshair" -> crosshair;
             case "FreeLook" -> freeLook;
+            case "FreeCam" -> freeCam;
             case "BlockOverlay" -> blockOverlay;
+            case "BlockESP" -> blockEsp;
             case "HitColor" -> hitColor;
             case "TabAnimation" -> tabAnimation;
             case "ChatAnimation" -> chatAnimation;
@@ -363,6 +375,7 @@ public final class ClientModules {
                 if (freeLook) {
                     disableFreeLook(client);
                 } else if (client.player != null) {
+                    if (freeCam) disableFreeCam(client);
                     freeLookYaw = client.player.getYRot();
                     freeLookPitch = client.player.getXRot();
                     savedFreeLookCameraType = client.options.getCameraType();
@@ -371,7 +384,12 @@ public final class ClientModules {
                     freeLook = true;
                 }
             }
+            case "FreeCam" -> {
+                if (freeCam) disableFreeCam(client);
+                else if (client.player != null) enableFreeCam(client);
+            }
             case "BlockOverlay" -> blockOverlay = !blockOverlay;
+            case "BlockESP" -> blockEsp = !blockEsp;
             case "HitColor" -> hitColor = !hitColor;
             case "TabAnimation" -> tabAnimation = !tabAnimation;
             case "ChatAnimation" -> chatAnimation = !chatAnimation;
@@ -435,7 +453,7 @@ public final class ClientModules {
     public static List<String> getEnabledModules() {
         List<String> enabled = new ArrayList<>();
         for (String name : new String[]{"FullBright", "Zoom", "AutoSprint", "ChinaHat", "AspectRatio",
-                "Crosshair", "FreeLook", "BlockOverlay", "HitColor",
+                "Crosshair", "FreeLook", "FreeCam", "BlockOverlay", "BlockESP", "HitColor",
                 "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP", "WorldParticles", "KillEffect", "NoRender", "HitBox", "CustomSky"})
             if (isEnabled(name)) enabled.add(name);
         return enabled;
@@ -529,6 +547,79 @@ public final class ClientModules {
     public static void cycleCrosshairStyle() { crosshairStyle = (crosshairStyle + 1) % CROSSHAIR_STYLE_NAMES.length; save(); }
     public static float getFreeLookYaw() { return freeLookYaw; }
     public static float getFreeLookPitch() { return freeLookPitch; }
+    public static float getFreeCamYaw() { return freeCamYaw; }
+    public static float getFreeCamPitch() { return freeCamPitch; }
+    public static double getFreeCamX() { return freeCamX; }
+    public static double getFreeCamY() { return freeCamY; }
+    public static double getFreeCamZ() { return freeCamZ; }
+    public static int getBlockEspRadius() { return blockEspRadius; }
+    public static void setBlockEspRadius(int value) {
+        blockEspRadius = clamp(value, 8, 32);
+        save();
+    }
+
+    private static void enableFreeCam(Minecraft client) {
+        if (freeLook) disableFreeLook(client);
+        LocalPlayer player = client.player;
+        if (player == null) return;
+        freeCamX = player.getX();
+        freeCamY = player.getEyeY();
+        freeCamZ = player.getZ();
+        freeCamYaw = player.getYRot();
+        freeCamPitch = player.getXRot();
+        savedFreeCamCameraType = client.options.getCameraType();
+        freeCamPerspectiveSaved = true;
+        client.options.setCameraType(CameraType.FIRST_PERSON);
+        freeCam = true;
+    }
+
+    private static void disableFreeCam(Minecraft client) {
+        freeCam = false;
+        if (freeCamPerspectiveSaved) {
+            client.options.setCameraType(savedFreeCamCameraType);
+            freeCamPerspectiveSaved = false;
+        }
+    }
+
+    public static void updateFreeCam(double deltaX, double deltaY, Minecraft client) {
+        if (!freeCam || client.player == null) return;
+        double sensitivity = client.options.sensitivity().get();
+        double scaled = sensitivity * 0.6 + 0.2;
+        scaled = scaled * scaled * scaled * 8.0 * 0.15;
+        freeCamYaw += (float)(deltaX * scaled);
+        freeCamPitch = clamp(freeCamPitch + (float)(deltaY * scaled), -89.0F, 89.0F);
+    }
+
+    private static void tickFreeCam(Minecraft client) {
+        if (!freeCam || client.player == null || client.screen != null) return;
+
+        float forward = (client.options.keyUp.isDown() ? 1.0F : 0.0F)
+                - (client.options.keyDown.isDown() ? 1.0F : 0.0F);
+        float strafe = (client.options.keyRight.isDown() ? 1.0F : 0.0F)
+                - (client.options.keyLeft.isDown() ? 1.0F : 0.0F);
+        float vertical = (client.options.keyJump.isDown() ? 1.0F : 0.0F)
+                - (client.options.keyShift.isDown() ? 1.0F : 0.0F);
+
+        float horizontalLength = (float)Math.sqrt(forward * forward + strafe * strafe);
+        if (horizontalLength > 1.0F) {
+            forward /= horizontalLength;
+            strafe /= horizontalLength;
+        }
+
+        double yaw = Math.toRadians(freeCamYaw);
+        double pitch = Math.toRadians(freeCamPitch);
+        double forwardScale = Math.cos(pitch);
+        double forwardX = -Math.sin(yaw) * forwardScale;
+        double forwardY = -Math.sin(pitch);
+        double forwardZ = Math.cos(yaw) * forwardScale;
+        double rightX = Math.cos(yaw);
+        double rightZ = Math.sin(yaw);
+        double speed = client.options.keySprint.isDown() ? 0.8 : 0.35;
+
+        freeCamX += (forward * forwardX + strafe * rightX) * speed;
+        freeCamY += (forward * forwardY + vertical) * speed;
+        freeCamZ += (forward * forwardZ + strafe * rightZ) * speed;
+    }
 
     private static void disableFreeLook(Minecraft client) {
         freeLook = false;
@@ -579,6 +670,7 @@ public final class ClientModules {
         if (client.player == null) {
             if (zoomApplied) restoreFov(client);
             if (freeLook || freeLookPerspectiveSaved) disableFreeLook(client);
+            if (freeCam || freeCamPerspectiveSaved) disableFreeCam(client);
             return;
         }
         if (zoom && !zoomApplied) {
@@ -590,6 +682,7 @@ public final class ClientModules {
         } else if (!zoom && zoomApplied) restoreFov(client);
 
         LocalPlayer player = client.player;
+        if (freeCam) tickFreeCam(client);
         boolean moving = omniSprint ? (player.zza != 0.0F || player.xxa != 0.0F) : player.zza > 0.0F;
         if (autoSprint && player.isAlive() && player.getFoodData().getFoodLevel() > 6 && moving && !player.isCrouching())
             player.setSprinting(true);
