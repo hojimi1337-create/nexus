@@ -59,6 +59,29 @@ public final class NexusWorldRender {
                     RenderSetup.builder(TARGET_ESP_PIPELINE).sortOnUpload().createRenderSetup()
             );
 
+    private static final RenderPipeline BLOCK_ESP_PIPELINE =
+            RenderPipelinesInvoker.nexus$register(
+                    RenderPipeline.builder()
+                            .withLocation(Identifier.fromNamespaceAndPath(
+                                    NexusClient.MOD_ID, "pipeline/block_esp"))
+                            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+                            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+                            .withVertexShader("core/position_color")
+                            .withFragmentShader("core/position_color")
+                            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                            .withCull(false)
+                            .withBlend(BlendFunction.TRANSLUCENT)
+                            .withDepthWrite(false)
+                            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
+                            .build()
+            );
+
+    private static final RenderType BLOCK_ESP_RENDER_TYPE =
+            RenderTypeInvoker.nexus$create(
+                    "nexus_block_esp_overlay",
+                    RenderSetup.builder(BLOCK_ESP_PIPELINE).sortOnUpload().createRenderSetup()
+            );
+
     private static final RenderPipeline CUSTOM_SKY_PIPELINE =
             RenderPipelinesInvoker.nexus$register(
                     RenderPipeline.builder()
@@ -104,6 +127,7 @@ public final class NexusWorldRender {
         WorldRenderEvents.END_MAIN.register(context -> {
             renderChinaHat(context);
             renderHitColor(context);
+            renderBlockESP(context);
         });
 
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(NexusWorldRender::renderHitBoxes);
@@ -249,6 +273,85 @@ public final class NexusWorldRender {
         } finally {
             matrices.popPose();
         }
+    }
+
+    private static void renderBlockESP(WorldRenderContext context) {
+        if (!ClientModules.isEnabled("BlockESP")) return;
+
+        var targets = BlockESPScanner.getTargets();
+        if (targets.isEmpty()) return;
+
+        var consumers = context.consumers();
+        PoseStack matrices = context.matrices();
+        if (consumers == null || matrices == null) return;
+
+        Camera camera = context.gameRenderer().getMainCamera();
+        Vec3 cameraPosition = camera.position();
+        VertexConsumer lines = consumers.getBuffer(BLOCK_ESP_RENDER_TYPE);
+
+        for (BlockESPScanner.BlockTarget target : targets) {
+            BlockPos pos = target.pos();
+            matrices.pushPose();
+            try {
+                matrices.translate(pos.getX() - cameraPosition.x,
+                        pos.getY() - cameraPosition.y,
+                        pos.getZ() - cameraPosition.z);
+                drawBlockESPBox(lines, matrices.last().pose(), target.color());
+            } finally {
+                matrices.popPose();
+            }
+        }
+    }
+
+    private static void drawBlockESPBox(VertexConsumer consumer, Matrix4f matrix, int color) {
+        float min = 0.025F;
+        float max = 0.975F;
+
+        drawBlockESPLine(consumer, matrix, min,min,min, max,min,min, color);
+        drawBlockESPLine(consumer, matrix, max,min,min, max,min,max, color);
+        drawBlockESPLine(consumer, matrix, max,min,max, min,min,max, color);
+        drawBlockESPLine(consumer, matrix, min,min,max, min,min,min, color);
+
+        drawBlockESPLine(consumer, matrix, min,max,min, max,max,min, color);
+        drawBlockESPLine(consumer, matrix, max,max,min, max,max,max, color);
+        drawBlockESPLine(consumer, matrix, max,max,max, min,max,max, color);
+        drawBlockESPLine(consumer, matrix, min,max,max, min,max,min, color);
+
+        drawBlockESPLine(consumer, matrix, min,min,min, min,max,min, color);
+        drawBlockESPLine(consumer, matrix, max,min,min, max,max,min, color);
+        drawBlockESPLine(consumer, matrix, max,min,max, max,max,max, color);
+        drawBlockESPLine(consumer, matrix, min,min,max, min,max,max, color);
+    }
+
+    private static void drawBlockESPLine(VertexConsumer consumer, Matrix4f matrix,
+                                         float x0, float y0, float z0,
+                                         float x1, float y1, float z1, int color) {
+        float dx = x1 - x0;
+        float dy = y1 - y0;
+        float dz = z1 - z0;
+        float length = (float)Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (length < 0.0001F) return;
+
+        float refX = Math.abs(dy) > 0.9F * length ? 1.0F : 0.0F;
+        float refY = refX == 0.0F ? 1.0F : 0.0F;
+        float refZ = 0.0F;
+
+        float px = dy * refZ - dz * refY;
+        float py = dz * refX - dx * refZ;
+        float pz = dx * refY - dy * refX;
+        float perpendicularLength = (float)Math.sqrt(px * px + py * py + pz * pz);
+        if (perpendicularLength < 0.0001F) return;
+
+        float thickness = 0.018F / perpendicularLength;
+        px *= thickness;
+        py *= thickness;
+        pz *= thickness;
+
+        addQuad(consumer, matrix,
+                x0 + px,y0 + py,z0 + pz,color,
+                x0 - px,y0 - py,z0 - pz,color,
+                x1 - px,y1 - py,z1 - pz,color,
+                x1 + px,y1 + py,z1 + pz,color);
     }
 
     private static int withAlpha(int color, int alpha) {
