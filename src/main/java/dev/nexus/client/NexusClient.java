@@ -40,6 +40,7 @@ public final class NexusClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientModules.tick(client);
             NexusVisualEffects.tick(client);
+            BlockESPScanner.tick(client);
             while (openMenuKey.consumeClick()) {
                 if (client.screen instanceof NexusScreen) client.setScreen(null);
                 else if (client.screen == null) client.setScreen(new NexusScreen());
