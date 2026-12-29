@@ -18,21 +18,20 @@ public final class NexusScreen extends Screen {
     };
 
     private static final String[][] MODULES = {
-            {"AutoSprint"},
+            {"AutoSprint", "FreeCam"},
             {"FreeLook", "TargetESP", "TargetHUD", "HitColor",
                     "HitBubble", "HitParticles", "JumpCircles", "KillEffect"},
             {"FullBright", "Zoom", "ChinaHat", "AspectRatio", "Crosshair",
                     "FPS", "Coordinates", "ArrayList", "BlockOverlay",
-                    "TabAnimation", "ChatAnimation", "HotbarAnimation",
-                    "ItemPhysic", "WorldParticles", "NoRender", "FPSBoost", "HitBox", "CustomSky"},
+                    "BlockESP", "ItemPhysic", "WorldParticles", "NoRender", "FPSBoost", "HitBox", "CustomSky"},
             {},
             {}
     };
 
     private static final String[] BIND_MODULES = {
-            "AutoSprint", "FreeLook", "FullBright", "Zoom", "ChinaHat",
+            "AutoSprint", "FreeLook", "FreeCam", "FullBright", "Zoom", "ChinaHat",
             "AspectRatio", "Crosshair", "FPS", "Coordinates", "ArrayList",
-            "BlockOverlay", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
+            "BlockOverlay", "BlockESP", "HitColor", "TabAnimation", "ChatAnimation", "HotbarAnimation",
             "HitBubble", "ItemPhysic", "JumpCircles", "HitParticles", "TargetESP",
             "WorldParticles", "KillEffect", "NoRender", "FPSBoost", "TargetHUD", "HitBox", "CustomSky"
     };
@@ -433,7 +432,21 @@ public final class NexusScreen extends Screen {
             }
             case "FreeLook" -> {
                 NexusUiFont.draw(g, font, "Look around without turning your player", x + 8, y + 13, 0xFFE7E3EB, false);
-                drawPill(g, x + 8, y + 47, right - x - 16, 25, "CAMERA ONLY", true);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25, "CAMERA ROTATION ONLY", true);
+            }
+            case "FreeCam" -> {
+                NexusUiFont.draw(g, font, "Separate camera · player stays still", x + 8, y + 13, 0xFFE7E3EB, false);
+                drawPill(g, x + 8, y + 47, right - x - 16, 25,
+                        "WASD · SPACE/SHIFT · SPRINT BOOST", true);
+            }
+            case "BlockESP" -> {
+                NexusUiFont.draw(g, font, "Ore + container highlights through blocks", x + 8, y + 12, 0xFFE7E3EB, false);
+                drawRightText(g, ClientModules.getBlockEspRadius() + " BLOCKS", right - 8,
+                        y + 12, ClientModules.getThemeStartColor());
+                drawSlider(g, x + 10, y + 61, right - 10, y + 66,
+                        (ClientModules.getBlockEspRadius() - 8) / 24.0);
+                NexusUiFont.draw(g, font, "8", x + 9, y + 76, 0xFF77747F, false);
+                drawRightText(g, "32", right - 12, y + 76, 0xFF77747F);
             }
             case "BlockOverlay" -> {
                 NexusUiFont.draw(g, font, "Target block fill opacity", x + 8, y + 13, 0xFFE7E3EB, false);
@@ -617,6 +630,8 @@ public final class NexusScreen extends Screen {
             case "FPSBoost" -> "Optimize Minecraft rendering; keep NEXUS modules active";
             case "TargetHUD" -> "Show target player's armor, health and hand items";
             case "HitBox" -> "Draw clear 3D outlines around nearby entities";
+            case "FreeCam" -> "Move the camera separately from your player";
+            case "BlockESP" -> "Highlight ores and containers through blocks";
             case "CustomSky" -> "Animated client-side sky gradient and color presets";
             default -> "NEXUS VISUAL module";
         };
@@ -689,6 +704,10 @@ public final class NexusScreen extends Screen {
                     case "AspectRatio" -> ClientModules.cycleAspectRatio();
                     case "Crosshair" -> ClientModules.cycleCrosshairStyle();
                     case "BlockOverlay" -> ClientModules.cycleBlockOverlayOpacity();
+                    case "BlockESP" -> {
+                        double progress = clampDouble((mx - (left + 10.0)) / (right - left - 20.0), 0.0, 1.0);
+                        ClientModules.setBlockEspRadius((int)Math.round(8.0 + progress * 24.0));
+                    }
                     case "TargetESP" -> ClientModules.cycleTargetEspMode();
                     case "CustomSky" -> ClientModules.cycleCustomSkyStyle();
             case "KillEffect" -> ClientModules.cycleKillEffectStyle();
